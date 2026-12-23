@@ -1,17 +1,24 @@
-import { h, slot } from "../core/dom.js";
+import { h, icon, slot } from "../core/dom.js";
+import { confirmDialog } from "../core/dialog.js";
 import { t } from "../core/i18n.js";
 import { formatDuration } from "../core/time.js";
 import { enableDragSort } from "../core/drag_sort.js";
 
 // The row of boxes above the timer. Boxes are kept between changes and only
 // redone when their own content changes, so the buttons respond at once.
+// A click selects a box for the +/- button ("segment:select").
 export function setupSequenceStrip({ bus, engine }) {
   const root = slot("sequence");
   const name = h("p", { class: "strip-name" });
   const track = h("ol", { class: "strip-track" });
-  root.append(name, track);
+  const clear = h("button", { class: "strip-clear", type: "button", title: t("clearSequence"), "aria-label": t("clearSequence"), onclick: async () => {
+    if (engine.isActive && !(await confirmDialog(t("confirmClear"), t("clear")))) return;
+    engine.load({});
+  } }, icon("close"), t("clear"));
+  root.append(h("div", { class: "strip-heading" }, name, clear), track);
   let boxes = new Map(); // segment id -> { key, li, button, state }
   let shownId = null;
+  let selectedId = null;
 
   const drag = enableDragSort(track, {
     canMove: (id) => engine.canMove(id),
@@ -28,6 +35,20 @@ export function setupSequenceStrip({ bus, engine }) {
           h("span", { class: "strip-time" }, time, auto && h("small", {}, t("auto"))));
     return { button, li: h("li", {}, button), state: null };
   };
+
+  const select = (id) => {
+    selectedId = id;
+    for (const [boxId, { button }] of boxes) {
+      button.classList.toggle("is-selected", boxId === id);
+      button.setAttribute("aria-pressed", String(boxId === id));
+    }
+    bus.emit("segment:select", id);
+  };
+
+  track.addEventListener("click", (event) => {
+    const id = event.target.closest("[data-part]")?.dataset.part;
+    if (id && engine.canAdjust(0, id)) select(id === selectedId ? null : id);
+  });
 
   const setState = (box, state) => {
     if (box.state === state) return;
@@ -75,6 +96,9 @@ export function setupSequenceStrip({ bus, engine }) {
       track.replaceChildren(...row);
       track.scrollLeft = scroll;
     }
+
+    // Played, removed or cleared: nothing to select any more
+    select(selectedId && engine.canAdjust(0, selectedId) ? selectedId : null);
 
     const id = `${phase}:${plan.segments[index]?.id}`;
     if (id !== shownId) showCurrent();

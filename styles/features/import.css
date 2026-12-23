@@ -4,6 +4,6 @@
 .import-result { flex: 1; font-variant-numeric: tabular-nums; }
 .import-result.is-replacing { color: #ffc94d; }
 
-@media (max-width: 560px) {
+@container (max-width: 560px) {
   .import-row { grid-template-columns: minmax(0, 1fr); }
 }

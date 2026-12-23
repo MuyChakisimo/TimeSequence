@@ -1,5 +1,5 @@
-import { h, icon } from "../core/dom.js";
-import { confirmDialog, openDialog } from "../core/dialog.js";
+import { h, icon, switchButton } from "../core/dom.js";
+import { confirmDialog } from "../core/dialog.js";
 import { enableDragSort } from "../core/drag_sort.js";
 import { t } from "../core/i18n.js";
 import { formatDuration, formatTotal } from "../core/time.js";
@@ -9,10 +9,10 @@ import { COLORS, createPart, createSequence } from "../engine/sequence.js";
 
 const NEW_PRESET = { limitSec: 60 * 60 };
 
-// The middle panel for creating or changing a saved sequence.
+// The panel beside the menu for creating or changing a saved sequence.
 // Opened with bus.emit("preset:edit", preset), or null for a new one.
-export function setupPresetEditor({ bus, engine, presets }) {
-  bus.on("preset:edit", (preset) => openEditor(preset, {
+export function setupPresetEditor({ bus, engine, presets, panel }) {
+  const edit = (preset) => openEditor(panel, preset, {
     onSave(sequence) {
       const saved = presets.save({ ...sequence, id: preset?.id });
       // Same sequence on screen: update it too, without disturbing the timer.
@@ -22,10 +22,14 @@ export function setupPresetEditor({ bus, engine, presets }) {
       presets.remove(preset.id);
       if (engine.sequence.sourceId === preset.id) engine.edit({ sourceId: "" });
     },
-  }));
+  });
+
+  bus.on("preset:edit", async (preset) => {
+    if (await panel.dismiss()) edit(preset); // another one may be open
+  });
 }
 
-function openEditor(preset, { onSave, onDelete }) {
+function openEditor(panel, preset, { onSave, onDelete }) {
   const draft = createSequence(preset ?? NEW_PRESET);
   const original = JSON.stringify(draft);
   const rows = new Map(); // part id -> the fields refresh() keeps up to date
@@ -53,11 +57,11 @@ function openEditor(preset, { onSave, onDelete }) {
     });
     const minutes = field(t("minutes"), 600);
     const seconds = field(t("seconds"), 59);
-    const auto = h("button", { class: "auto-toggle", type: "button", title: t("autoHint"), onclick: () => {
+    const auto = switchButton({ label: t("auto"), name: t("autoHint"), on: part.auto, onchange: (on) => {
       part.seconds = Number(minutes.value) * 60 + Number(seconds.value);
-      part.auto = !part.auto;
+      part.auto = on;
       refresh();
-    } }, t("auto"));
+    } });
     rows.set(part.id, { part, minutes, seconds, auto });
     return h("span", { class: "part-time" }, minutes, ":", seconds, auto);
   };
@@ -140,7 +144,8 @@ function openEditor(preset, { onSave, onDelete }) {
         minutes.value = Math.floor(time / 60) || "";
         seconds.value = time % 60 || "";
       }
-      auto.setAttribute("aria-pressed", String(part.auto));
+      auto.setAttribute("aria-checked", String(part.auto));
+      minutes.parentElement.classList.toggle("is-auto", part.auto);
       if (label) label.textContent = part.auto ? t("transition") : t("addedTime");
     }
     summary.classList.toggle("is-over", plan.overBy > 0);
@@ -191,27 +196,21 @@ function openEditor(preset, { onSave, onDelete }) {
   const hours = limitField(t("hours"), Math.floor(draft.limitSec / 3600), 23);
   const limitMinutes = limitField(t("minutes"), Math.round((draft.limitSec % 3600) / 60), 59);
 
-  const keepGoing = h("button", {
-    class: "icon-button toggle", type: "button", "aria-label": t("continueAtEnd"), title: t("continueAtEnd"),
-    "aria-pressed": String(draft.continueAtEnd),
-    onclick: () => {
-      draft.continueAtEnd = !draft.continueAtEnd;
-      keepGoing.setAttribute("aria-pressed", String(draft.continueAtEnd));
-      keepGoingNote.textContent = t(draft.continueAtEnd ? "continuesAtEnd" : "stopsAtEnd");
-    },
-  }, icon("keepgoing"));
-  const keepGoingNote = h("span", {}, t(draft.continueAtEnd ? "continuesAtEnd" : "stopsAtEnd"));
+  const keepGoing = switchButton({ label: icon("keepgoing"), name: t("continueAtEnd"), on: draft.continueAtEnd, onchange: (on) => {
+    draft.continueAtEnd = on;
+    keepGoing.setAttribute("aria-checked", String(on));
+  } });
 
   const deleteButton = preset?.id && h("button", {
     class: "icon-button delete-button", type: "button", "aria-label": t("deleteSequence"), title: t("deleteSequence"),
     onclick: async () => {
       if (!(await confirmDialog(t("confirmDelete", { name: preset.name || t("untitled") }), t("delete")))) return;
       onDelete();
-      dialog.close();
+      view.close();
     },
   }, icon("trash"));
 
-  /* ---------- window ---------- */
+  /* ---------- panel ---------- */
 
   const save = () => {
     const missing = draft.parts.find((part) => !part.transition && !part.auto && !(part.seconds > 0));
@@ -222,12 +221,12 @@ function openEditor(preset, { onSave, onDelete }) {
       return;
     }
     onSave(createSequence({ ...draft, parts: draft.parts.filter((part) => !part.transition || part.auto || part.seconds > 0) }));
-    dialog.close();
+    view.close();
   };
 
-  const dialog = openDialog({
+  const view = panel.open({
     title: preset?.id ? t("editSequence") : t("newSequence"),
-    className: "dialog-large editor",
+    className: "editor",
     onClose: () => sorter.destroy(),
     guard: async () =>
       JSON.stringify(createSequence(draft)) === original || confirmDialog(t("confirmDiscard"), t("discard")),
@@ -238,12 +237,13 @@ function openEditor(preset, { onSave, onDelete }) {
           h("span", { class: "time-pair" }, hours, "h", limitMinutes, "min")),
         h("label", { class: "field" }, t("startTime"),
           h("input", { type: "time", value: draft.startTime, oninput: (event) => (draft.startTime = event.target.value) })),
-        h("div", { class: "editor-option" }, keepGoing, keepGoingNote),
+        keepGoing,
         deleteButton),
       h("div", { class: "editor-heading" },
         h("h3", {}, t("sections")),
         summary,
         h("button", { class: "icon-button", type: "button", "aria-label": t("addSection"), title: t("addSection"), onclick: addSection }, icon("plus"))),
+      h("p", { class: "hint" }, t("autoHint")),
       list,
     ],
     footer: [error, fillButton, h("button", { class: "button button-primary", type: "button", onclick: save }, t("save"))],

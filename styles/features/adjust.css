@@ -3,3 +3,7 @@
 .adjust-time { font: 700 3.5rem/1 var(--digits); font-variant-numeric: tabular-nums; color: var(--state); }
 .adjust-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .adjust-steps .button { min-height: 52px; font-variant-numeric: tabular-nums; }
+
+.adjust-exact { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.adjust-exact input { width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
+.adjust-exact .button { margin-left: 6px; }

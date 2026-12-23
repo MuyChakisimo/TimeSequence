@@ -83,11 +83,19 @@ export function enableDragSort(list, { axis = "x", handle = null, findScroller =
     else begin();
   };
 
+  // Letting go after a drag also counts as a click on the item
+  const ignoreClick = () => {
+    const stop = (event) => event.stopPropagation();
+    list.addEventListener("click", stop, { capture: true, once: true });
+    setTimeout(() => list.removeEventListener("click", stop, { capture: true }));
+  };
+
   const onUp = (event) => {
     if (!drag || event.pointerId !== drag.pointerId) return;
     const { active, id, beforeId, el } = drag;
     const nextId = items()[items().indexOf(el) + 1]?.dataset.part ?? null;
     cancel();
+    if (active) ignoreClick();
     if (active && beforeId !== nextId) onDrop(id, beforeId);
   };
 

@@ -1,5 +1,4 @@
 .dialog {
-  flex-direction: column;
   width: min(560px, calc(100vw - 24px));
   max-height: calc(100dvh - 24px);
   padding: 0;
@@ -12,7 +11,7 @@
 .dialog[open] { display: flex; }
 .dialog::backdrop { background: #000a; }
 .dialog-small { width: min(420px, calc(100vw - 24px)); }
-.dialog-large { width: min(860px, calc(100vw - 24px)); }
+.frame { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 
 .dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 12px 8px 20px; }
 .dialog-header h2 { font-size: 1.25rem; }

@@ -8,7 +8,7 @@ import { createSequence } from "../engine/sequence.js";
 import { menuSection } from "./menu.js";
 
 // "Import JW Program": pick one or more PDFs, then choose where each week goes.
-export function setupProgramImport({ engine, presets, menuSections }) {
+export function setupProgramImport({ engine, presets, panel, menuSections }) {
   let parseProgram;
 
   const toSequence = (week) => createSequence({
@@ -44,6 +44,10 @@ export function setupProgramImport({ engine, presets, menuSections }) {
     }
   };
 
+  const choose = async (sequences) => {
+    if (await panel.dismiss()) openChooser(panel, sequences, presets.all(), saveAll);
+  };
+
   menuSections.push({
     order: 2,
     render() {
@@ -57,10 +61,10 @@ export function setupProgramImport({ engine, presets, menuSections }) {
           const sequences = await readFiles([...file.files]);
           file.value = "";
           status.textContent = "";
-          if (sequences.length) openChooser(sequences, presets.all(), saveAll);
+          if (sequences.length) choose(sequences);
           else openPaste((text) => {
             const pasted = parseProgram(text).map(toSequence);
-            if (pasted.length) openChooser(pasted, presets.all(), saveAll);
+            if (pasted.length) choose(pasted);
             return pasted.length > 0;
           });
         },
@@ -73,7 +77,7 @@ export function setupProgramImport({ engine, presets, menuSections }) {
 }
 
 // Each imported week either becomes a new sequence or replaces a saved one.
-function openChooser(sequences, saved, onSave) {
+function openChooser(panel, sequences, saved, onSave) {
   const items = sequences.map((sequence) => ({ sequence, use: true, target: "" }));
   const replaceAll = h("input", { type: "checkbox", onchange: () => {
     let next = 0;
@@ -86,7 +90,7 @@ function openChooser(sequences, saved, onSave) {
   const result = h("p", { class: "import-result", role: "status" });
   const saveButton = h("button", { class: "button button-primary", type: "button", onclick: () => {
     onSave(items.filter((item) => item.use));
-    dialog.close();
+    view.close();
   } }, t("save"));
 
   function draw() {
@@ -120,7 +124,7 @@ function openChooser(sequences, saved, onSave) {
     saveButton.disabled = !used.length;
   }
 
-  const dialog = openDialog({
+  const view = panel.open({
     title: t("importProgram"),
     body: [
       h("p", { class: "hint" }, t("importHelp")),

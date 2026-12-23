@@ -19,6 +19,7 @@ const app = {
   engine: new TimerEngine({ bus, storage, upgrade }),
   presets: new PresetStore({ bus, storage }),
   menuSections: [], // { order, render(closeMenu), onClose? }
+  panel: null, // the panel beside the menu, set by features/menu.js
 };
 
 features.forEach((setup) => setup(app));

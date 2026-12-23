@@ -11,6 +11,8 @@ export default {
   now: "Ahora", left: "Queda", ends: "Termina",
   onTime: "a tiempo", late: "{min} min tarde", early: "{min} min antes",
   adjustTime: "Agregar o quitar tiempo", nothingToAdjust: "No hay un tiempo que ajustar",
+  clear: "Limpiar", clearSequence: "Quitar la secuencia de la pantalla", confirmClear: "Hay un tiempo en marcha. ¿Quitar la secuencia de la pantalla?",
+  setTo: "Poner en", apply: "Aplicar", timeLeft: "Tiempo restante", length: "Duración",
 
   // Menu
   presets: "Secuencias guardadas", newSequence: "Nueva secuencia", noPresets: "Toca + para crear una secuencia.",
@@ -20,11 +22,11 @@ export default {
 
   // Sequence editor
   editSequence: "Editar secuencia", sequenceName: "Nombre de la secuencia", maxTime: "Tiempo máximo", startTime: "Hora de inicio",
-  continueAtEnd: "Seguir contando después de la secuencia", continuesAtEnd: "Sigue contando al terminar", stopsAtEnd: "Se detiene al terminar",
+  continueAtEnd: "Seguir contando después de la secuencia",
   deleteSequence: "Eliminar secuencia", confirmDelete: "¿Eliminar «{name}»? No se puede deshacer.",
   confirmDiscard: "Hay cambios sin guardar.", discard: "Descartar",
   sections: "Secciones", addSection: "Agregar sección", sectionTitle: "Título de la sección", color: "Color",
-  addedTime: "Tiempo agregado", autoHint: "Automático: usa el tiempo que sobra",
+  addedTime: "Tiempo agregado", autoHint: "Auto: usa el tiempo que sobra, repartido por igual",
   dragHint: "Arrastra para mover",
   totalOf: "{total} de {limit}", overLimit: "Se pasa del tiempo máximo", autoFill: "Repartir {time} que sobran",
   needTime: "Pon un tiempo mayor que 0.", needSections: "Agrega al menos una sección.",

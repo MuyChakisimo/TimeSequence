@@ -1,4 +1,8 @@
-.strip-name { margin-bottom: 6px; overflow: hidden; color: var(--muted); font-size: 0.875rem; text-overflow: ellipsis; white-space: nowrap; }
+.strip-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.strip-clear { display: flex; flex: none; align-items: center; gap: 4px; min-height: 40px; padding: 0 6px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 0.875rem; }
+.strip-clear:hover { color: var(--text); }
+.strip-clear .icon { width: 1rem; height: 1rem; }
+.strip-name { overflow: hidden; color: var(--muted); font-size: 0.875rem; text-overflow: ellipsis; white-space: nowrap; }
 
 .strip-track {
   position: relative;
@@ -64,7 +68,9 @@
 }
 .strip-gap.is-dragging { background: var(--raised); color: var(--text); }
 
-.is-current { box-shadow: 0 0 0 3px var(--text); }
+/* Color of the timer: playing now. White: selected for the +/- button. */
+.is-current { box-shadow: 0 0 0 3px var(--state); }
+.is-selected { box-shadow: 0 0 0 3px var(--text); }
 .strip-gap.is-current { border-color: transparent; color: var(--text); }
 .is-done { opacity: 0.38; }
 

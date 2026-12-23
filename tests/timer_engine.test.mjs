@@ -242,3 +242,21 @@ test("counting past the end also beats on the second", () => {
   assert.equal(at(engine)[1], "over");
   assert.equal(engine.msToNextSecond(), 700);
 });
+
+test("+/- can change a part still to come, but not one already played", () => {
+  const { engine, wait } = setup(withGaps);
+  engine.toggle(); wait(110);
+  assert.equal(engine.adjust(30, "a"), false);
+  assert.equal(engine.adjust(30, "b"), true);
+  assert.equal(engine.plan.times.get("b"), 130);
+  assert.equal(engine.adjust(-60, "y"), false);
+  assert.deepEqual(at(engine), ["x", "part", "running", 50]);
+  assert.equal(engine.plan.total, 1000);
+});
+
+test("clearing leaves nothing on screen", () => {
+  const { engine } = setup(three);
+  engine.toggle(); engine.load({});
+  assert.equal(engine.snapshot().segment, null);
+  assert.equal(engine.snapshot().status, "idle");
+});

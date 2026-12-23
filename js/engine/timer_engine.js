@@ -176,16 +176,19 @@ export class TimerEngine {
     this.#commit();
   }
 
-  // Adds or removes time on the current segment. False if it can't be done.
-  canAdjust(deltaSec) {
-    const { segment, phase, status, leftMs } = this.snapshot();
-    return Boolean(segment) && phase === "part" && status !== "done" && leftMs + deltaSec * 1000 >= 1000;
+  // Adds or removes time on the current segment or one still to come.
+  // False if it can't be done.
+  canAdjust(deltaSec, id = this.run.currentId) {
+    const { segment, index, phase, status, leftMs, plan } = this.snapshot();
+    const at = plan.segments.findIndex((s) => s.id === id);
+    if (at < 0 || phase !== "part" || status === "done" || (this.isActive && at < index)) return false;
+    const nowMs = id === segment.id ? leftMs : plan.segments[at].seconds * 1000;
+    return nowMs + deltaSec * 1000 > 0;
   }
 
-  adjust(deltaSec) {
-    if (!this.canAdjust(deltaSec)) return false;
-    const { id, seconds } = this.plan.segments[this.index];
-    this.updatePart(id, { seconds: seconds + deltaSec, auto: false });
+  adjust(deltaSec, id = this.run.currentId) {
+    if (!this.canAdjust(deltaSec, id)) return false;
+    this.updatePart(id, { seconds: this.plan.times.get(id) + deltaSec, auto: false });
     return true;
   }
 

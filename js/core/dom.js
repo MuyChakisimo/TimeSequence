@@ -19,6 +19,15 @@ export function setText(el, text) {
   if (el.textContent !== text) el.textContent = text;
 }
 
+// An on/off switch. The label is a word or an icon.
+export function switchButton({ label, name, on, onchange }) {
+  const button = h("button", { class: "switch", type: "button", role: "switch", "aria-label": name, title: name,
+    onclick: () => onchange(button.getAttribute("aria-checked") !== "true") },
+    label, h("span", { class: "switch-track" }));
+  button.setAttribute("aria-checked", String(on));
+  return button;
+}
+
 export const slot = (name) => document.querySelector(`[data-slot="${name}"]`);
 
 const ICONS = {

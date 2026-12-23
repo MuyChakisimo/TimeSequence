@@ -1,7 +1,16 @@
 import { h, icon } from "./dom.js";
 import { t } from "./i18n.js";
 
-// Opens a modal window. Returns { el, close }. `guard` may resolve to false to
+// The common look of windows and panels: heading with X, body and footer.
+export const frame = ({ title, body, footer, onDismiss }) =>
+  h("div", { class: "frame" },
+    h("header", { class: "dialog-header" },
+      h("h2", {}, title),
+      h("button", { class: "icon-button", type: "button", "aria-label": t("close"), onclick: onDismiss }, icon("close"))),
+    h("div", { class: "dialog-body" }, body),
+    footer && h("footer", { class: "dialog-footer" }, footer));
+
+// Opens a modal window. Returns { el, close, dismiss }. `guard` may resolve to false to
 // keep it open when the user presses X or Escape.
 export function openDialog({ title, body, footer, className = "", guard, onClose }) {
   const el = h("dialog", { class: `dialog ${className}`, "aria-label": title });
@@ -18,14 +27,7 @@ export function openDialog({ title, body, footer, className = "", guard, onClose
     if (!guard || (await guard())) close();
   };
 
-  el.append(
-    h("header", { class: "dialog-header" },
-      h("h2", {}, title),
-      h("button", { class: "icon-button", type: "button", "aria-label": t("close"), onclick: dismiss }, icon("close")),
-    ),
-    h("div", { class: "dialog-body" }, body),
-  );
-  if (footer) el.append(h("footer", { class: "dialog-footer" }, footer));
+  el.append(frame({ title, body, footer, onDismiss: dismiss }));
 
   el.addEventListener("cancel", (event) => {
     if (!guard) return;
@@ -35,7 +37,7 @@ export function openDialog({ title, body, footer, className = "", guard, onClose
   el.addEventListener("close", close); // closed with Escape
   document.body.append(el);
   el.showModal();
-  return { el, close };
+  return { el, close, dismiss };
 }
 
 export function confirmDialog(message, actionLabel, { title = t("confirmTitle"), cancelLabel = t("cancel") } = {}) {
