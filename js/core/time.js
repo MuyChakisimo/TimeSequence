@@ -11,6 +11,13 @@ export function formatDuration(totalSeconds) {
     : `${minutes}:${pad(seconds)}`;
 }
 
+// Longer totals, as hours and minutes: 6300 -> "1:45 h", 6330 -> "1:45:30 h"
+export function formatTotal(totalSeconds) {
+  const safe = Math.max(0, Math.round(totalSeconds));
+  const seconds = safe % 60;
+  return `${Math.floor(safe / 3600)}:${pad(Math.floor((safe % 3600) / 60))}${seconds ? `:${pad(seconds)}` : ""} h`;
+}
+
 // 12 or 24 hours follows the device, whatever the app language is
 const { hour12 } = new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions();
 

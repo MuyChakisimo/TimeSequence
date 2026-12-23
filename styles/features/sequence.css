@@ -1,7 +1,4 @@
-.strip-summary { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; color: var(--muted); font-size: 0.875rem; }
-.strip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.strip-total { flex: none; font-variant-numeric: tabular-nums; }
-.strip-total.is-over { color: #ffc94d; font-weight: 700; }
+.strip-name { margin-bottom: 6px; overflow: hidden; color: var(--muted); font-size: 0.875rem; text-overflow: ellipsis; white-space: nowrap; }
 
 .strip-track {
   position: relative;
@@ -27,8 +24,9 @@
   padding: 8px 10px;
   border: 0;
   border-radius: var(--radius);
-  background: var(--raised);
+  background: var(--section, var(--raised));
   text-align: left;
+  cursor: grab;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -46,9 +44,6 @@
 .strip-time { font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 .strip-time small { margin-left: 6px; opacity: 0.8; }
 
-.section-tesoros.strip-box { background: var(--tesoros); }
-.section-maestros.strip-box { background: var(--maestros); }
-.section-vida.strip-box { background: var(--vida); }
 
 .strip-gap {
   display: grid;

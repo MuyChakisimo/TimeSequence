@@ -1,0 +1,38 @@
+.drawer {
+  width: min(420px, 94vw);
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left);
+  border-width: 0 1px 0 0;
+  border-radius: 0;
+}
+.drawer .dialog-footer { justify-content: flex-start; }
+.menu-credits { color: var(--muted); font-size: 0.8125rem; }
+
+.menu-section { margin-bottom: 28px; }
+.menu-heading { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
+.menu-heading h3 { font-size: 1.05rem; }
+.menu-section .button { width: 100%; }
+
+/* Ten rows of 52px, then it scrolls */
+.preset-list { max-height: 520px; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--line); }
+.preset-row {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto 44px 44px;
+  align-items: center;
+  column-gap: 6px;
+  height: 52px;
+  border-bottom: 1px solid var(--line);
+}
+.preset-number { color: var(--muted); font-variant-numeric: tabular-nums; text-align: center; }
+.preset-name { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.preset-time { color: var(--muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.preset-time.is-over { color: #ffc94d; }
+.preset-row .icon-button { width: 44px; height: 44px; background: transparent; }
+.preset-row .icon-button:hover { background: var(--raised); }
+.preset-row.is-loaded { background: #7446b838; }
+.preset-row.is-loaded .preset-number { color: var(--text); font-weight: 700; }
+
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.setting-row select { width: auto; }

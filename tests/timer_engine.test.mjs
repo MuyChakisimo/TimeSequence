@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { EventBus } from "../js/core/event_bus.js";
 import { TimerEngine } from "../js/engine/timer_engine.js";
-import { createMeetingTemplate } from "../js/data/default_template.js";
+import { createMeetingPreset } from "../js/data/meeting.js";
+import { upgradeSequence } from "../js/data/migrate.js";
 
 function setup(sequence, data = {}) {
   const clock = { now: 1_000_000 };
@@ -28,8 +29,7 @@ test("jumps to the next part at zero and stops at the end", () => {
 });
 
 test("continues past the end when allowed", () => {
-  const { engine, wait } = setup(three);
-  engine.setContinueAtEnd(true);
+  const { engine, wait } = setup({ ...three, continueAtEnd: true });
   engine.toggle();
   wait(115);
   assert.deepEqual(at(engine), ["c", "over", "running", -15]);
@@ -99,14 +99,15 @@ test("before starting, a reorder changes what plays first", () => {
 test("removing the current part moves on; removing all clears", () => {
   const { engine } = setup(three);
   engine.toggle();
-  engine.removePart("a");
+  const remove = (id) => engine.edit({ parts: engine.sequence.parts.filter((p) => p.id !== id) });
+  remove("a");
   assert.deepEqual(at(engine), ["b", "part", "running", 30]);
-  engine.removePart("b"); engine.removePart("c");
+  remove("b"); remove("c");
   assert.deepEqual([engine.snapshot().status, engine.snapshot().segment], ["idle", null]);
 });
 
 test("a full meeting ends after exactly 105 minutes", () => {
-  const { engine, wait } = setup(createMeetingTemplate());
+  const { engine, wait } = setup(createMeetingPreset());
   engine.toggle();
   for (let i = 0; i < 105 * 60 - 1; i++) wait(1);
   assert.equal(engine.snapshot().status, "running");
@@ -114,66 +115,111 @@ test("a full meeting ends after exactly 105 minutes", () => {
   assert.equal(engine.snapshot().status, "done");
 });
 
-/* ---------- moving transitions ---------- */
-
 const withGaps = {
-  limitSec: 1000, gapSec: 60,
+  limitSec: 1000,
   parts: [
-    { id: "a", title: "A", seconds: 100, section: "tesoros" },
-    { id: "b", title: "B", seconds: 100, section: "tesoros" },
-    { id: "c", title: "C", seconds: 100, section: "tesoros" },
-    { id: "s", title: "S", auto: true },
+    { id: "a", title: "A", seconds: 100 }, { id: "x", transition: true, seconds: 60 },
+    { id: "b", title: "B", seconds: 100 }, { id: "y", transition: true, seconds: 60 },
+    { id: "c", title: "C", seconds: 100 }, { id: "s", title: "S", auto: true },
   ],
 };
-const order = (engine) => engine.plan.segments.map((s) => (s.kind === "gap" ? "-" : s.id)).join("");
-const gapIds = (engine) => engine.plan.segments.filter((s) => s.kind === "gap").map((s) => s.id);
+const order = (engine) => engine.plan.segments.map((s) => s.id).join("");
 
-test("a transition can move anywhere and the total stays exact", () => {
+test("transitions move like any other box and the total stays exact", () => {
   const { engine } = setup(withGaps);
-  assert.equal(order(engine), "a-b-cs");
-  const id = engine.movePart(gapIds(engine)[0], "s");
-  assert.equal(order(engine), "ab-c-s");
-  assert.ok(gapIds(engine).includes(id));
-  assert.equal(engine.plan.total, 1000);
-  engine.movePart(id, "a");
-  assert.equal(order(engine), "-ab-cs");
-  engine.movePart(id, null);
-  assert.equal(order(engine), "ab-cs-");
-});
-
-test("moving parts keeps untouched transitions automatic", () => {
-  const { engine } = setup(withGaps);
-  engine.movePart("c", gapIds(engine)[0]);
-  assert.equal(order(engine), "a-c-bs");
-  assert.equal(engine.sequence.gapSec, 60);
-});
-
-test("a transition can be retimed or removed", () => {
-  const { engine } = setup(withGaps);
-  engine.updatePart(gapIds(engine)[0], { seconds: 30 });
-  assert.deepEqual(engine.plan.segments.filter((s) => s.kind === "gap").map((s) => s.seconds), [30, 60]);
-  engine.removePart(gapIds(engine)[0]);
-  assert.equal(order(engine), "ab-cs");
+  engine.movePart("x", "s");
+  assert.equal(order(engine), "abycxs");
+  engine.movePart("x", null);
+  assert.equal(order(engine), "abycsx");
   assert.equal(engine.plan.total, 1000);
 });
 
 test("moving a later transition does not disturb the one running", () => {
   const { engine, wait } = setup(withGaps);
   engine.toggle(); wait(110);
-  assert.equal(engine.snapshot().segment.kind, "gap");
-  engine.movePart(gapIds(engine)[1], "s");
-  assert.equal(order(engine), "a-bc-s");
-  assert.deepEqual([engine.snapshot().segment.kind, at(engine)[3], engine.index], ["gap", 50, 1]);
-  engine.movePart(gapIds(engine)[0], "s");
-  assert.equal(order(engine), "a-bc-s");
+  engine.movePart("y", "s");
+  assert.equal(order(engine), "axbcys");
+  assert.deepEqual(at(engine), ["x", "part", "running", 50]);
+  engine.movePart("x", "s");
+  assert.equal(order(engine), "axbcys");
 });
 
-test("keyboard moves one place for parts and transitions", () => {
+test("keyboard moves one place", () => {
   const { engine } = setup(withGaps);
   engine.nudge("b", -1);
-  assert.equal(order(engine), "b-a-cs");
-  const id = engine.nudge(gapIds(engine)[0], 1);
-  assert.equal(order(engine), "ba--cs");
-  engine.nudge(id, -1);
-  assert.equal(order(engine), "b-a-cs");
+  assert.equal(order(engine), "bxaycs");
+  engine.nudge("b", 1);
+  assert.equal(order(engine), "axbycs");
+  engine.nudge("x", 1);
+  assert.equal(order(engine), "abxycs");
+  engine.nudge("x", -1);
+  engine.nudge("a", -1);
+  engine.nudge("s", 1);
+  assert.equal(order(engine), "axbycs");
+});
+
+test("+/- changes the current countdown, running, paused or idle", () => {
+  const { engine, wait } = setup(three);
+  engine.adjust(30);
+  assert.equal(at(engine)[3], 90);
+  engine.toggle(); wait(40);
+  engine.adjust(60);
+  assert.deepEqual(at(engine), ["a", "part", "running", 110]);
+  engine.toggle();
+  engine.adjust(-60);
+  assert.deepEqual(at(engine), ["a", "part", "paused", 50]);
+  assert.equal(engine.adjust(-60), false);
+  assert.equal(at(engine)[3], 50);
+});
+
+test("adding time to a part takes it from the songs still to come", () => {
+  const { engine, wait } = setup(withGaps);
+  assert.equal(engine.plan.times.get("s"), 580);
+  engine.toggle(); wait(10); engine.adjust(60);
+  assert.equal(engine.plan.times.get("s"), 520);
+  assert.equal(engine.plan.total, 1000);
+});
+
+test("+/- works on an automatic part", () => {
+  const { engine, wait } = setup({ limitSec: 700, parts: [{ id: "s", auto: true }, { id: "a", seconds: 100 }, { id: "z", auto: true }] });
+  engine.toggle(); wait(10); engine.adjust(-60);
+  assert.equal(at(engine)[3], 230);
+  assert.deepEqual([engine.plan.times.get("s"), engine.plan.times.get("z")], [240, 360]);
+});
+
+test("a sequence saved by 2.1 keeps its transitions, colors and place", () => {
+  const old = {
+    name: "R", limitSec: 1000, gapSec: 60, startTime: "19:00",
+    parts: [
+      { id: "a", title: "A", seconds: 100, section: "tesoros", auto: false },
+      { id: "b", title: "B", seconds: 100, section: "vida", auto: false },
+      { id: "s", title: "S", seconds: 0, section: "none", auto: true },
+    ],
+  };
+  const run = { status: "running", phase: "part", currentId: "gap:a", endsAt: 1_020_000, leftMs: 60_000, frozen: { a: 100, "gap:a": 60 }, skipped: {} };
+  const { storage, clock } = setup(null, { sequence: old, run });
+  const engine = new TimerEngine({ bus: new EventBus(), storage, now: () => clock.now, upgrade: (s) => upgradeSequence(s, true) });
+  assert.deepEqual(engine.plan.segments.map((s) => [s.id, s.seconds, s.color]), [["a", 100, "teal"], ["gap:a", 60, "gray"], ["b", 100, "red"], ["s", 740, "gray"]]);
+  assert.deepEqual(at(engine), ["gap:a", "part", "running", 20]);
+  assert.deepEqual([engine.sequence.continueAtEnd, engine.sequence.startTime], [true, "19:00"]);
+});
+
+test("moving a section leaves the transitions between sections", () => {
+  const { engine } = setup(withGaps);
+  engine.movePart("c", "a");
+  assert.equal(order(engine), "cxaybs");
+  engine.movePart("c", "y");
+  assert.equal(order(engine), "axcybs");
+  engine.movePart("a", null);
+  assert.equal(order(engine), "cxbysa");
+});
+
+test("a section can't trade places with one that already played", () => {
+  const { engine, wait } = setup(withGaps);
+  engine.toggle(); wait(110);
+  engine.nudge("b", -1);
+  engine.movePart("b", "a");
+  assert.equal(order(engine), "axbycs");
+  engine.movePart("s", "b");
+  assert.equal(order(engine), "axsybc");
 });

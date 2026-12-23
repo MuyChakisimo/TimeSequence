@@ -1,0 +1,5 @@
+.adjust { display: grid; gap: 10px; text-align: center; }
+.adjust-title { font-weight: 600; }
+.adjust-time { font: 700 3.5rem/1 var(--digits); font-variant-numeric: tabular-nums; color: var(--state); }
+.adjust-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.adjust-steps .button { min-height: 52px; font-variant-numeric: tabular-nums; }

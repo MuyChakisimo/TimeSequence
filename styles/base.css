@@ -10,11 +10,6 @@
   --accent-text: #ffffff;
   --danger: #ff8073;
 
-  /* Meeting sections */
-  --tesoros: #2b626c;
-  --maestros: #865700;
-  --vida: #8f2a1c;
-
   /* Set by urgency.css from the time left */
   --state: #62d592;
 
@@ -71,3 +66,13 @@ button:disabled { opacity: 0.4; cursor: default; }
 .button-wide { width: 100%; text-align: left; }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Section colors: set --section, used by the boxes and the editor */
+.color-gray { --section: #3a424b; }
+.color-teal { --section: #2b626c; }
+.color-gold { --section: #865700; }
+.color-red { --section: #8f2a1c; }
+.color-blue { --section: #2b55a0; }
+.color-green { --section: #2c6b3f; }
+.color-purple { --section: #5f3a96; }
+.color-pink { --section: #96306a; }

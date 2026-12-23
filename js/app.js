@@ -2,20 +2,22 @@ import { EventBus } from "./core/event_bus.js";
 import { language } from "./core/i18n.js";
 import { storage } from "./core/storage.js";
 import { TimerEngine } from "./engine/timer_engine.js";
-import { TemplateStore } from "./data/template_store.js";
+import { PresetStore } from "./data/preset_store.js";
+import { upgradeSequence } from "./data/migrate.js";
 import { features } from "./features/index.js";
 
 document.documentElement.lang = language;
 
 const bus = new EventBus();
+const upgrade = (saved) => upgradeSequence(saved, storage.load("continueAtEnd", false));
 
 // Everything a feature may use. Features talk to each other only through `bus`.
 const app = {
   bus,
   storage,
-  engine: new TimerEngine({ bus, storage }),
-  templates: new TemplateStore(storage),
-  menuItems: [], // { group, order, render(closeMenu) }
+  engine: new TimerEngine({ bus, storage, upgrade }),
+  presets: new PresetStore({ bus, storage }),
+  menuSections: [], // { order, render(closeMenu) }
 };
 
 features.forEach((setup) => setup(app));

@@ -6,7 +6,7 @@ export function setupTimerDisplay({ bus }) {
   const title = h("h1", { class: "timer-title" });
   const digits = h("div", { class: "timer-digits", role: "timer" });
   const next = h("p", { class: "timer-next" });
-  const choose = h("button", { class: "button button-primary", type: "button", onclick: () => bus.emit("menu:open") }, t("chooseTemplate"));
+  const choose = h("button", { class: "button button-primary", type: "button", onclick: () => bus.emit("menu:open") }, t("chooseSequence"));
   slot("timer").append(title, h("div", { class: "timer-stage" }, digits), next, choose);
 
   const set = (el, text) => {

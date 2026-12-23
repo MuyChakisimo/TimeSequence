@@ -4,16 +4,15 @@ import { formatDuration } from "../core/time.js";
 import { enableDragSort } from "../core/drag_sort.js";
 
 export function setupSequenceStrip({ bus, engine }) {
-  const summary = h("div", { class: "strip-summary" });
+  const name = h("p", { class: "strip-name" });
   const track = h("ol", { class: "strip-track" });
-  slot("sequence").append(summary, track);
+  slot("sequence").append(name, track);
   let shownId = null;
 
   const drag = enableDragSort(track, {
     canMove: (id) => engine.canMove(id),
     onDrop: (id, beforeId) => engine.movePart(id, beforeId),
     onNudge: (id, direction) => engine.nudge(id, direction),
-    onTap: (id) => bus.emit("part:edit", id),
   });
 
   const box = (segment, state) => {
@@ -31,7 +30,7 @@ export function setupSequenceStrip({ bus, engine }) {
     return h("li", {},
       h("button", {
         type: "button",
-        class: `strip-box is-${state} section-${segment.section}`,
+        class: `strip-box is-${state} color-${segment.color}`,
         "data-part": segment.id,
         "aria-current": state === "current" && "step",
         title: segment.title,
@@ -45,13 +44,7 @@ export function setupSequenceStrip({ bus, engine }) {
     const past = phase !== "part" || status === "done";
     slot("sequence").hidden = !plan.segments.length;
 
-    summary.replaceChildren(
-      h("span", { class: "strip-name" }, sequence.name || t("sequence")),
-      h("span", { class: `strip-total ${plan.overBy ? "is-over" : ""}` },
-        plan.overBy ? `⚠️ ${t("overLimit", { time: formatDuration(plan.overBy) })} · ` : "",
-        `${t("total")} ${formatDuration(plan.total)}`,
-        plan.limitSec ? ` ${t("ofLimit", { limit: formatDuration(plan.limitSec) })}` : ""),
-    );
+    name.textContent = sequence.name || t("untitled");
 
     const scroll = track.scrollLeft;
     track.replaceChildren(

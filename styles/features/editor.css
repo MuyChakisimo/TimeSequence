@@ -1,0 +1,69 @@
+/* The list scrolls; the name, max time and total stay in view */
+.editor { height: min(820px, calc(100dvh - 24px)); }
+.editor .dialog-body { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
+
+.editor-top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.editor-name { flex: 1 1 220px; }
+.time-pair { display: flex; align-items: center; gap: 6px; }
+.time-pair input { width: 60px; }
+.editor-option { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.875rem; }
+.toggle[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+.editor-top .icon-button { background-color: var(--raised); }
+.editor-top .toggle[aria-pressed="true"] { background-color: var(--accent); }
+.delete-button { margin-left: auto; color: var(--danger); }
+
+.editor-heading { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.editor-heading .icon-button { background: var(--accent); color: var(--accent-text); }
+.editor-summary { display: flex; align-items: center; gap: 6px; margin-left: auto; font-size: 1.125rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.editor-summary.is-over { color: #ffc94d; }
+
+.part-list { flex: 1; min-height: 0; margin: 10px -8px 0; padding: 4px 8px 16px; overflow-y: auto; }
+
+.section-row, .transition-row { display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: var(--radius); }
+.section-row { flex-wrap: wrap; background: var(--section); }
+.part-title { flex: 1 1 200px; width: auto; }
+.transition-row { margin-left: 28px; color: var(--muted); }
+.transition-label { flex: 1; font-size: 0.875rem; }
+
+.grip { display: grid; place-items: center; flex: none; width: 36px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: transparent; cursor: grab; touch-action: none; }
+.part-time { display: flex; align-items: center; gap: 4px; }
+.part-time input { width: 58px; text-align: center; font-variant-numeric: tabular-nums; }
+.auto-toggle { min-height: 44px; padding: 0 10px; border: 1px solid transparent; border-radius: 8px; background: transparent; font-size: 0.875rem; opacity: 0.65; }
+.auto-toggle[aria-pressed="true"] { border-color: currentColor; opacity: 1; font-weight: 700; }
+.icon-small { flex: none; width: 40px; height: 44px; background: transparent; }
+
+.color-dot { width: 20px; height: 20px; border: 2px solid var(--text); border-radius: 50%; background: var(--section); }
+.palette { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; padding: 4px 4px 4px 42px; }
+.swatch { width: 40px; height: 40px; border: 2px solid #fff9; border-radius: 50%; background: var(--section); }
+
+.insert-row { margin-left: 64px; }
+.insert-row button { min-height: 32px; padding: 0 8px; border: 0; background: transparent; color: var(--muted); font-size: 0.8125rem; }
+.insert-row button:hover { color: var(--text); }
+
+.editor .is-dragging { background-color: var(--section, var(--raised)); }
+.editor .drop-before { box-shadow: 0 -4px 0 0 #c9adf5; }
+.editor .drop-after { box-shadow: 0 4px 0 0 #c9adf5; }
+.editor .form-error { flex: 1 1 200px; }
+
+/* Small screens: everything scrolls together and the total stays on top */
+@media (max-width: 620px), (max-height: 560px) {
+  .editor .dialog-body { display: block; overflow: hidden auto; padding-top: 0; }
+  .editor-heading { position: sticky; top: 0; z-index: 3; margin-top: 8px; padding: 6px 0; background: var(--surface); }
+  .part-list { margin: 0; padding: 4px 0 16px; overflow: visible; }
+}
+@media (max-width: 620px) {
+  .editor-top { gap: 10px; }
+  .editor-name { flex-basis: 100%; }
+  .time-pair input { width: 48px; }
+  .section-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) 40px 40px; }
+  .part-title { grid-column: 2 / 4; }
+  .section-row .remove { grid-area: 1 / 4; }
+  .section-row .part-time { grid-column: 2 / 4; grid-row: 2; }
+  .section-row .icon-small:not(.remove) { grid-area: 2 / 4; }
+  .palette { grid-column: 1 / -1; padding-left: 4px; }
+  .transition-row { gap: 3px; margin-left: 0; }
+  .transition-row .auto-toggle { padding: 0 6px; }
+  .transition-label { min-width: 0; font-size: 0.8125rem; line-height: 1.2; }
+  .part-time input { width: 50px; padding-inline: 4px; }
+  .insert-row { margin-left: 34px; }
+}

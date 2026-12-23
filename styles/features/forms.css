@@ -7,8 +7,6 @@
 .hint { color: var(--muted); font-size: 0.875rem; }
 .form-error { color: var(--danger); }
 .form-error:empty { display: none; }
-.form-summary { font-variant-numeric: tabular-nums; }
-.form-summary.is-over { color: #ffc94d; font-weight: 700; }
 
 :is(input:not([type="checkbox"], [type="file"]), select, textarea) {
   width: 100%;
@@ -22,29 +20,5 @@
   font-size: 1rem; /* 16px stops iOS from zooming in */
 }
 
-.part-list { display: grid; gap: 8px; }
-.part-row { display: grid; grid-template-columns: minmax(180px, 1fr) auto; gap: 8px; padding: 8px; border-radius: var(--radius); background: var(--raised); }
-.part-row.section-tesoros { background: var(--tesoros); }
-.part-row.section-maestros { background: var(--maestros); }
-.part-row.section-vida { background: var(--vida); }
-.part-tools { display: flex; align-items: center; gap: 8px; }
-.part-tools select { width: 150px; }
-.part-time { display: flex; align-items: center; gap: 4px; }
-.part-time input { width: 62px; }
-.part-buttons { display: flex; gap: 2px; }
-.icon-small { width: 36px; height: 44px; background: transparent; }
-.icon-small .icon { width: 1.2rem; height: 1.2rem; }
-
-.file-button { display: grid; place-items: center; cursor: pointer; }
+.file-button { display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; }
 .file-button:focus-within { outline: 3px solid #b794f0; outline-offset: 2px; }
-.week-list { display: grid; gap: 8px; }
-.week-list:empty { display: none; }
-
-@media (max-width: 760px) {
-  .part-row { grid-template-columns: minmax(0, 1fr); }
-  .part-tools { flex-wrap: wrap; }
-  .part-tools select { flex: 1 1 90px; width: auto; }
-  .part-buttons { margin-left: auto; }
-}
-
-.part-transition { align-items: center; border: 1px dashed var(--line); background: transparent; color: var(--muted); }

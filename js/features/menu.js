@@ -1,22 +1,19 @@
 import { h, icon, slot } from "../core/dom.js";
 import { openDialog } from "../core/dialog.js";
 import { t } from "../core/i18n.js";
+import { VERSION } from "../version.js";
 
-// Order of the groups. Features add their own rows with app.menuItems.push().
-const GROUPS = ["templates", "sequence", "options", "app"];
+const AUTHOR = "Omar Rivas";
 
-export function setupMenu({ bus, menuItems }) {
+// Features add their own block with app.menuSections.push({ order, render }).
+export function setupMenu({ bus, menuSections }) {
   const open = () => {
     const menu = openDialog({
       title: t("menu"),
       className: "drawer",
-      body: GROUPS.map((group) => {
-        const items = menuItems.filter((item) => item.group === group).sort((a, b) => a.order - b.order);
-        if (!items.length) return null;
-        return h("section", { class: "menu-group" },
-          h("h3", {}, t(group)),
-          items.map((item) => item.render(() => menu.close())));
-      }),
+      body: [...menuSections].sort((a, b) => a.order - b.order).map((section) => section.render(() => menu.close())),
+      footer: h("p", { class: "menu-credits" },
+        t("version", { version: VERSION }), h("br"), t("createdBy", { name: AUTHOR })),
     });
     menu.el.addEventListener("click", (event) => {
       if (event.target === menu.el) menu.close();
@@ -28,3 +25,7 @@ export function setupMenu({ bus, menuItems }) {
   );
   bus.on("menu:open", open);
 }
+
+// The common look of a menu block.
+export const menuSection = (title, { action, children }) =>
+  h("section", { class: "menu-section" }, h("div", { class: "menu-heading" }, h("h3", {}, title), action), children);

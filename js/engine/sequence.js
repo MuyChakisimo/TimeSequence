@@ -1,30 +1,31 @@
 import { createId } from "../core/id.js";
 
-// Shape shared by templates and by the sequence on screen.
-export const SECTIONS = ["none", "tesoros", "maestros", "vida"];
+// Shape shared by saved presets and by the sequence on screen.
+//
+// A part is either a section (title, color) or a transition between sections.
+// `auto` parts have no time of their own: they share whatever is left over.
+export const COLORS = ["gray", "teal", "gold", "red", "blue", "green", "purple", "pink"];
 
 const toSeconds = (value) => Math.max(0, Math.round(Number(value) || 0));
 
-export function createPart({ id, title = "", seconds = 0, section = "none", auto = false, transition = false } = {}) {
-  // A transition the user placed by hand: just a time, no title or section.
-  if (transition) {
-    return { id: id || createId(), title: "", seconds: toSeconds(seconds), section: "none", auto: false, transition: true };
-  }
+export function createPart({ id, title = "", seconds = 0, color = "gray", auto = false, transition = false } = {}) {
   return {
     id: id || createId(),
-    title: String(title).trim(),
+    title: transition ? "" : String(title).trim(),
     seconds: toSeconds(seconds),
-    section: SECTIONS.includes(section) ? section : "none",
+    color: !transition && COLORS.includes(color) ? color : "gray",
     auto: Boolean(auto),
+    transition: Boolean(transition),
   };
 }
 
-export function createSequence({ name = "", limitSec = 0, gapSec = 0, startTime = "", parts = [] } = {}) {
+export function createSequence({ name = "", limitSec = 0, startTime = "", continueAtEnd = false, sourceId = "", parts = [] } = {}) {
   return {
     name: String(name).trim(),
-    limitSec: Math.max(0, Math.round(Number(limitSec) || 0)),
-    gapSec: Math.max(0, Math.round(Number(gapSec) || 0)),
+    limitSec: toSeconds(limitSec),
     startTime: startTime || "",
+    continueAtEnd: Boolean(continueAtEnd),
+    sourceId, // the preset this was loaded from
     parts: parts.map(createPart),
   };
 }

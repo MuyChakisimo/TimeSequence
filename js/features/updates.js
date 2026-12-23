@@ -1,48 +1,50 @@
-import { h } from "../core/dom.js";
+import { confirmDialog } from "../core/dialog.js";
 import { t } from "../core/i18n.js";
-import { VERSION } from "../version.js";
 
-const CHECK_EVERY_MS = 30 * 60 * 1000;
-const RETRY_MS = 15 * 1000;
+// Offline support and updates.
+//
+// A new version downloads quietly in the background, but the app never
+// switches on its own while open. It asks only right after opening or coming
+// back, and never while a timer is running or paused. "Later" installs it when
+// the app is closed; if it stays open in the background, it asks again.
+const JUST_OPENED_MS = 60 * 1000;
+const ASK_AGAIN_MS = 12 * 60 * 60 * 1000;
 
-// Offline support and automatic updates.
-// Looks for a new version on opening, on returning to the app, and every half
-// hour. It installs by itself, but never while a timer is running or paused,
-// or while a window is open.
-export function setupUpdates({ bus, engine, menuItems }) {
-  menuItems.push({
-    group: "app",
-    order: 1,
-    render: () => h("p", { class: "hint" }, t("version", { version: VERSION })),
-  });
-
+export function setupUpdates({ engine }) {
   if (!("serviceWorker" in navigator)) return;
   let registration = null;
-  let applying = false;
+  let openedAt = Date.now();
+  let askedAt = 0;
+  let accepted = false;
 
-  const applyIfFree = () => {
-    if (!registration?.waiting || applying) return;
+  const ask = async () => {
+    const now = Date.now();
+    if (!registration.waiting || accepted) return;
+    if (now - openedAt > JUST_OPENED_MS || now - askedAt < ASK_AGAIN_MS) return;
     if (engine.isActive || document.querySelector("dialog[open]")) return;
-    applying = true;
-    registration.waiting.postMessage("activate");
+    askedAt = now;
+    accepted = await confirmDialog(t("updateReady"), t("updateNow"), { title: t("updateTitle"), cancelLabel: t("updateLater") });
+    if (accepted) registration.waiting?.postMessage("activate");
   };
 
-  const check = () => {
-    if (document.visibilityState !== "visible") return;
-    registration?.update().catch(() => {}); // offline: try again later
-    applyIfFree();
-  };
+  const watch = (worker) => worker?.addEventListener("statechange", () => {
+    if (worker.state === "installed") ask();
+  });
 
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (applying) location.reload(); // the sequence is saved, so nothing is lost
+    if (accepted) location.reload(); // the loaded sequence is saved
   });
 
   navigator.serviceWorker.register("./service-worker.js").then((result) => {
     registration = result;
-    applyIfFree();
-    document.addEventListener("visibilitychange", check);
-    bus.on("change", applyIfFree);
-    setInterval(check, CHECK_EVERY_MS);
-    setInterval(applyIfFree, RETRY_MS);
+    watch(registration.installing);
+    registration.addEventListener("updatefound", () => watch(registration.installing));
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState !== "visible") return;
+      openedAt = Date.now();
+      registration.update().catch(() => {}); // offline: next time
+      ask();
+    });
+    ask();
   }).catch((error) => console.error("Service worker failed", error));
 }
