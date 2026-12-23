@@ -14,6 +14,11 @@ export function h(tag, props = {}, ...children) {
   return el;
 }
 
+// Touches the page only when the text really changes
+export function setText(el, text) {
+  if (el.textContent !== text) el.textContent = text;
+}
+
 export const slot = (name) => document.querySelector(`[data-slot="${name}"]`);
 
 const ICONS = {
@@ -26,10 +31,8 @@ const ICONS = {
   keepgoing: "M7.5 8.5a3.5 3.5 0 1 0 0 7c3 0 6-7 9-7a3.5 3.5 0 1 1 0 7c-3 0-6-7-9-7z",
   grip: "M5 8.5h14M5 15.5h14",
   upload: "M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v4.5h16V15",
-  warning: "M12 4L2.5 20h19zM12 10v4.5M12 17.300v.2",
+  warning: "M12 4L2.5 20h19zM12 10v4.5M12 17.3v.2",
   close: "M6 6l12 12M18 6L6 18",
-  up: "M6 15l6-6 6 6",
-  down: "M6 9l6 6 6-6",
   play: "M7 4.5v15l12-7.5z",
   pause: "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z",
   next: "M5 5v14l10-7zM16.5 5H19v14h-2.5z",

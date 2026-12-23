@@ -1,3 +1,5 @@
+import { language } from "./i18n.js";
+
 const pad = (value) => String(value).padStart(2, "0");
 
 // 65 -> "1:05", 3700 -> "1:01:40"
@@ -21,13 +23,9 @@ export function formatTotal(totalSeconds) {
 // 12 or 24 hours follows the device, whatever the app language is
 const { hour12 } = new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions();
 
-export function formatClock(timestamp, locale) {
-  return new Date(timestamp).toLocaleTimeString(locale, {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12,
-  });
-}
+const clock = new Intl.DateTimeFormat(language, { hour: "numeric", minute: "2-digit", hour12 });
+
+export const formatClock = (timestamp) => clock.format(timestamp);
 
 // "19:30" -> timestamp for that time on the same day as `now`
 export function timeOnDay(hhmm, now) {

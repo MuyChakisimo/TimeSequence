@@ -3,7 +3,8 @@ import es from "./strings/es.js";
 import en from "./strings/en.js";
 
 const LANGUAGES = { es, en };
-export const language = LANGUAGES[storage.load("language")] ? storage.load("language") : "es";
+const saved = storage.load("language");
+export const language = saved in LANGUAGES ? saved : "es";
 
 // t("nextUp", { title: "Canción" }) fills {title} in the text
 export function t(key, values = {}) {

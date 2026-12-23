@@ -2,7 +2,7 @@ import { createPart } from "../engine/sequence.js";
 
 const MIN = 60;
 export const MEETING_LIMIT = 105 * MIN;
-export const SECTION_COLORS = { none: "gray", tesoros: "teal", maestros: "gold", vida: "red" };
+const SECTION_COLORS = { none: "gray", tesoros: "teal", maestros: "gold", vida: "red" };
 
 // Puts a transition between two assignments in a row. Songs, the introduction
 // and the conclusion are not assignments.

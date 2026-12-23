@@ -5,19 +5,21 @@ import { formatTotal } from "../core/time.js";
 import { MEETING_LIMIT, withTransitions } from "../data/meeting.js";
 import { buildPlan } from "../engine/planner.js";
 import { createSequence } from "../engine/sequence.js";
-import { readPdfText } from "../import/pdf_text.js";
-import { parseProgram } from "../import/program_parser.js";
 import { menuSection } from "./menu.js";
 
 // "Import JW Program": pick one or more PDFs, then choose where each week goes.
 export function setupProgramImport({ engine, presets, menuSections }) {
+  let parseProgram;
+
   const toSequence = (week) => createSequence({
     name: week.name || t("untitled"),
     limitSec: MEETING_LIMIT,
     parts: withTransitions(week.parts),
   });
 
+  // The PDF reader is only loaded when it is needed
   const readFiles = async (files) => {
+    const { readPdfText } = await import("../import/pdf_text.js");
     const weeks = [];
     for (const file of files) {
       try {
@@ -51,6 +53,7 @@ export function setupProgramImport({ engine, presets, menuSections }) {
         onchange: async () => {
           if (!file.files.length) return;
           status.textContent = t("reading");
+          ({ parseProgram } = await import("../import/program_parser.js"));
           const sequences = await readFiles([...file.files]);
           file.value = "";
           status.textContent = "";

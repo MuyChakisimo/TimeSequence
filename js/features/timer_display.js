@@ -1,4 +1,4 @@
-import { h, slot } from "../core/dom.js";
+import { h, setText, slot } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 import { formatDuration } from "../core/time.js";
 
@@ -8,10 +8,6 @@ export function setupTimerDisplay({ bus }) {
   const next = h("p", { class: "timer-next" });
   const choose = h("button", { class: "button button-primary", type: "button", onclick: () => bus.emit("menu:open") }, t("chooseSequence"));
   slot("timer").append(title, h("div", { class: "timer-stage" }, digits), next, choose);
-
-  const set = (el, text) => {
-    if (el.textContent !== text) el.textContent = text;
-  };
 
   const heading = ({ status, phase, segment }) => {
     if (!segment) return t("noSequence");
@@ -28,10 +24,11 @@ export function setupTimerDisplay({ bus }) {
       ? `+${formatDuration(Math.floor(-leftMs / 1000))}`
       : formatDuration(Math.ceil(Math.max(0, leftMs) / 1000));
 
-    set(title, heading(state));
-    set(digits, text);
-    digits.dataset.size = text.length > 6 ? "long" : text.length > 5 ? "medium" : text.length > 4 ? "short" : "tiny";
-    set(next, !segment || status === "done" || phase !== "part" ? "" : state.next ? t("nextUp", { title: state.next.title }) : t("lastPart"));
+    setText(title, heading(state));
+    setText(digits, text);
+    const size = text.length > 6 ? "long" : text.length > 5 ? "medium" : text.length > 4 ? "short" : "tiny";
+    if (digits.dataset.size !== size) digits.dataset.size = size;
+    setText(next, !segment || status === "done" || phase !== "part" ? "" : state.next ? t("nextUp", { title: state.next.title }) : t("lastPart"));
     choose.hidden = Boolean(segment);
   };
 

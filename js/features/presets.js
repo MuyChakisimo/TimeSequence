@@ -27,11 +27,12 @@ export function setupPresets({ bus, engine, presets, menuSections }) {
       button("pencil", t("edit"), () => bus.emit("preset:edit", preset)));
   };
 
-  let redraw = () => {};
-  bus.on("presets:changed", () => redraw());
+  let redraw = null; // only while the menu is open
+  bus.on("presets:changed", () => redraw?.());
 
   menuSections.push({
     order: 1,
+    onClose: () => (redraw = null),
     render(closeMenu) {
       const list = h("ol", { class: "preset-list" });
       const empty = h("p", { class: "hint" }, t("noPresets"));

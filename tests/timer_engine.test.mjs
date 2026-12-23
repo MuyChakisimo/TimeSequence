@@ -223,3 +223,22 @@ test("a section can't trade places with one that already played", () => {
   engine.movePart("s", "b");
   assert.equal(order(engine), "axsybc");
 });
+
+test("beats land exactly when the seconds on screen change", () => {
+  const { engine, clock } = setup(three);
+  assert.equal(engine.msToNextSecond(), 1000);
+  engine.toggle();
+  clock.now += 250;
+  assert.equal(engine.msToNextSecond(), 750);
+  clock.now += 750;
+  assert.equal(engine.msToNextSecond(), 1000);
+});
+
+test("counting past the end also beats on the second", () => {
+  const { engine, clock } = setup({ ...three, continueAtEnd: true });
+  engine.toggle();
+  clock.now += 10 * 60_000 + 300;
+  engine.tick();
+  assert.equal(at(engine)[1], "over");
+  assert.equal(engine.msToNextSecond(), 700);
+});

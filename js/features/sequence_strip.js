@@ -3,10 +3,14 @@ import { t } from "../core/i18n.js";
 import { formatDuration } from "../core/time.js";
 import { enableDragSort } from "../core/drag_sort.js";
 
+// The row of boxes above the timer. Boxes are kept between changes and only
+// redone when their own content changes, so the buttons respond at once.
 export function setupSequenceStrip({ bus, engine }) {
+  const root = slot("sequence");
   const name = h("p", { class: "strip-name" });
   const track = h("ol", { class: "strip-track" });
-  slot("sequence").append(name, track);
+  root.append(name, track);
+  let boxes = new Map(); // segment id -> { key, li, button, state }
   let shownId = null;
 
   const drag = enableDragSort(track, {
@@ -15,60 +19,65 @@ export function setupSequenceStrip({ bus, engine }) {
     onNudge: (id, direction) => engine.nudge(id, direction),
   });
 
-  const box = (segment, state) => {
-    if (segment.kind === "gap") {
-      return h("li", {},
-        h("button", {
-          type: "button",
-          class: `strip-gap is-${state}`,
-          "data-part": segment.id,
-          "aria-label": `${t("transition")} ${formatDuration(segment.seconds)}`,
-          "aria-current": state === "current" && "step",
-          title: t("transition"),
-        }, formatDuration(segment.seconds)));
-    }
-    return h("li", {},
-      h("button", {
-        type: "button",
-        class: `strip-box is-${state} color-${segment.color}`,
-        "data-part": segment.id,
-        "aria-current": state === "current" && "step",
-        title: segment.title,
-      },
-        h("span", { class: "strip-title" }, segment.title || t("untitled")),
-        h("span", { class: "strip-time" }, formatDuration(segment.seconds), segment.auto && h("small", {}, t("auto")))));
+  const createBox = ({ id, kind, title, color, auto, seconds }) => {
+    const time = formatDuration(seconds);
+    const button = kind === "gap"
+      ? h("button", { type: "button", class: "strip-gap", "data-part": id, "aria-label": `${t("transition")} ${time}`, title: t("transition") }, time)
+      : h("button", { type: "button", class: `strip-box color-${color}`, "data-part": id, title },
+          h("span", { class: "strip-title" }, title || t("untitled")),
+          h("span", { class: "strip-time" }, time, auto && h("small", {}, t("auto"))));
+    return { button, li: h("li", {}, button), state: null };
+  };
+
+  const setState = (box, state) => {
+    if (box.state === state) return;
+    box.button.classList.toggle("is-done", state === "done");
+    box.button.classList.toggle("is-current", state === "current");
+    if (state === "current") box.button.setAttribute("aria-current", "step");
+    else box.button.removeAttribute("aria-current");
+    box.state = state;
+  };
+
+  const extraBox = (seconds, isCurrent) =>
+    h("li", { class: `strip-extra ${isCurrent ? "is-current" : ""}` },
+      h("span", { class: "strip-title" }, t("extraTime")),
+      h("span", { class: "strip-time" }, `+${formatDuration(seconds)}`));
+
+  const showCurrent = () => {
+    const target = track.querySelector(".is-current")?.closest("li");
+    if (!target) return;
+    track.scrollTo({
+      left: target.offsetLeft - (track.clientWidth - target.offsetWidth) / 2,
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
   };
 
   bus.on("change", ({ plan, index, status, phase, extraSeconds, sequence }) => {
     drag.cancel();
-    const past = phase !== "part" || status === "done";
-    slot("sequence").hidden = !plan.segments.length;
-
+    root.hidden = !plan.segments.length;
     name.textContent = sequence.name || t("untitled");
 
-    const scroll = track.scrollLeft;
-    track.replaceChildren(
-      ...plan.segments.map((segment, i) =>
-        box(segment, past || i < index ? "done" : i === index ? "current" : "ahead")),
-      ...(extraSeconds
-        ? [h("li", { class: `strip-extra is-${phase === "extra" ? "current" : "ahead"}` },
-            h("span", { class: "strip-title" }, t("extraTime")),
-            h("span", { class: "strip-time" }, `+${formatDuration(extraSeconds)}`))]
-        : []),
-    );
-    track.scrollLeft = scroll;
+    const allDone = phase !== "part" || status === "done";
+    const kept = boxes;
+    boxes = new Map();
+    const row = plan.segments.map((segment, i) => {
+      const key = [segment.kind, segment.title, segment.color, segment.auto, segment.seconds].join("|");
+      let box = kept.get(segment.id);
+      if (box?.key !== key) box = { ...createBox(segment), key };
+      setState(box, allDone || i < index ? "done" : i === index ? "current" : "ahead");
+      boxes.set(segment.id, box);
+      return box.li;
+    });
+    if (extraSeconds) row.push(extraBox(extraSeconds, phase === "extra"));
+
+    if (row.length !== track.children.length || row.some((li, i) => li !== track.children[i])) {
+      const scroll = track.scrollLeft;
+      track.replaceChildren(...row);
+      track.scrollLeft = scroll;
+    }
 
     const id = `${phase}:${plan.segments[index]?.id}`;
-    if (id !== shownId) {
-      shownId = id;
-      const current = track.querySelector(".is-current");
-      const target = current?.closest("li");
-      if (target) {
-        track.scrollTo({
-          left: target.offsetLeft - (track.clientWidth - target.offsetWidth) / 2,
-          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-        });
-      }
-    }
+    if (id !== shownId) showCurrent();
+    shownId = id;
   });
 }

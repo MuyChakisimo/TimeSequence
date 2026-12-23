@@ -5,7 +5,7 @@ import { VERSION } from "../version.js";
 
 const AUTHOR = "Omar Rivas";
 
-// Features add their own block with app.menuSections.push({ order, render }).
+// Features add their own block with app.menuSections.push({ order, render, onClose }).
 export function setupMenu({ bus, menuSections }) {
   const open = () => {
     const menu = openDialog({
@@ -14,6 +14,7 @@ export function setupMenu({ bus, menuSections }) {
       body: [...menuSections].sort((a, b) => a.order - b.order).map((section) => section.render(() => menu.close())),
       footer: h("p", { class: "menu-credits" },
         t("version", { version: VERSION }), h("br"), t("createdBy", { name: AUTHOR })),
+      onClose: () => menuSections.forEach((section) => section.onClose?.()),
     });
     menu.el.addEventListener("click", (event) => {
       if (event.target === menu.el) menu.close();

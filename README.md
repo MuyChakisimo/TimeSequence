@@ -10,7 +10,7 @@ Meeting timer (PWA). Runs a sequence of countdowns, one after another. Plain HTM
 | `js/import` | PDF reader and program parser |
 | `js/data` | Saved sequences and the meeting preset |
 | `js/core` | Shared helpers and texts (`strings/es.js`, `strings/en.js`) |
-| `styles/features` | Styles by area |
+| `styles/features` | Styles by area, linked in `index.html` |
 
 ## Add or remove a feature
 Edit the list in `js/features/index.js`. Features receive `app` and talk to each other only through `app.bus`.

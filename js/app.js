@@ -1,6 +1,7 @@
 import { EventBus } from "./core/event_bus.js";
 import { language } from "./core/i18n.js";
 import { storage } from "./core/storage.js";
+import { startTicker } from "./core/ticker.js";
 import { TimerEngine } from "./engine/timer_engine.js";
 import { PresetStore } from "./data/preset_store.js";
 import { upgradeSequence } from "./data/migrate.js";
@@ -17,9 +18,10 @@ const app = {
   storage,
   engine: new TimerEngine({ bus, storage, upgrade }),
   presets: new PresetStore({ bus, storage }),
-  menuSections: [], // { order, render(closeMenu) }
+  menuSections: [], // { order, render(closeMenu), onClose? }
 };
 
 features.forEach((setup) => setup(app));
 app.engine.start();
+startTicker(app);
 document.documentElement.dataset.ready = "true"; // tells the safety net in index.html all is well

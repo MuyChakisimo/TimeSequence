@@ -12,7 +12,19 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="TimeSequence" />
-    <link rel="stylesheet" href="./styles/main.css" />
+    <link rel="stylesheet" href="./styles/base.css" />
+    <link rel="stylesheet" href="./styles/layout.css" />
+    <link rel="stylesheet" href="./styles/features/controls.css" />
+    <link rel="stylesheet" href="./styles/features/sequence.css" />
+    <link rel="stylesheet" href="./styles/features/timer.css" />
+    <link rel="stylesheet" href="./styles/features/clock.css" />
+    <link rel="stylesheet" href="./styles/features/urgency.css" />
+    <link rel="stylesheet" href="./styles/features/dialogs.css" />
+    <link rel="stylesheet" href="./styles/features/forms.css" />
+    <link rel="stylesheet" href="./styles/features/menu.css" />
+    <link rel="stylesheet" href="./styles/features/editor.css" />
+    <link rel="stylesheet" href="./styles/features/import.css" />
+    <link rel="stylesheet" href="./styles/features/adjust.css" />
   </head>
 
   <!-- Only the regions live here. Each feature in js/features fills its own slot. -->
@@ -20,7 +32,7 @@
     <header class="top-bar">
       <div data-slot="menu"></div>
       <div data-slot="controls"></div>
-      <div data-slot="add"></div>
+      <div data-slot="adjust"></div>
     </header>
     <section data-slot="sequence"></section>
     <main data-slot="timer"></main>

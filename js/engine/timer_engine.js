@@ -8,7 +8,8 @@ import { createSequence } from "./sequence.js";
 // timer stays right after the device sleeps, the tab is throttled or the page
 // reloads.
 //
-// Emits: "change" when something other than time moved, "tick" about 5x a second.
+// Emits: "change" when something other than time moved, "tick" on every
+// beat of js/core/ticker.js.
 // status: idle | running | paused | done
 // phase:  part | extra (time saved by skipping) | over (counting past the end)
 
@@ -42,13 +43,19 @@ export class TimerEngine {
     const stale = status === "running" && phase === "over" && this.now() - endsAt > STALE_AFTER_MS;
     if (stale) this.restart();
     else this.#commit();
-    setInterval(() => this.tick(), 200);
+    this.#saveSequence(); // it may have been upgraded
   }
 
   tick() {
-    if (this.run.status !== "running") return;
     if (this.#catchUp()) this.#commit();
     this.bus.emit("tick", this.snapshot());
+  }
+
+  // How long until the seconds on screen change.
+  msToNextSecond() {
+    const { status, endsAt } = this.run;
+    if (status !== "running") return 1000 - (this.now() % 1000);
+    return (((endsAt - this.now()) % 1000) + 1000) % 1000 || 1000;
   }
 
   /* ---------- reading ---------- */
@@ -66,30 +73,33 @@ export class TimerEngine {
   }
 
   snapshot() {
-    const { run, plan, index } = this;
+    const { run, plan, index, extraSeconds } = this;
     const segment = plan.segments[index] ?? null;
     const isPart = run.phase === "part";
-    const durationMs = (isPart ? (segment?.seconds ?? 0) : run.phase === "extra" ? this.extraSeconds : 0) * 1000;
+    const durationMs = (isPart ? (segment?.seconds ?? 0) : run.phase === "extra" ? extraSeconds : 0) * 1000;
     const leftMs =
       run.status === "running" ? run.endsAt - this.now()
       : run.status === "paused" ? run.leftMs
       : run.status === "done" ? 0
       : durationMs;
 
-    const later = isPart
-      ? plan.segments.slice(index + 1).reduce((sum, s) => sum + s.seconds, 0) + this.extraSeconds
-      : 0;
+    let later = isPart ? extraSeconds : 0;
+    let next = null;
+    for (let i = index + 1; isPart && i < plan.segments.length; i++) {
+      later += plan.segments[i].seconds;
+      if (!next && plan.segments[i].kind === "part") next = plan.segments[i];
+    }
 
     return {
       status: run.status,
       phase: run.phase,
       segment,
       index,
-      next: isPart ? (plan.segments.slice(index + 1).find((s) => s.kind === "part") ?? null) : null,
+      next,
       durationMs,
       leftMs,
       totalLeftMs: run.status === "done" ? 0 : Math.max(0, leftMs) + later * 1000,
-      extraSeconds: this.extraSeconds,
+      extraSeconds,
       plan,
       sequence: this.sequence,
     };
@@ -183,6 +193,7 @@ export class TimerEngine {
 
   load(sequence) {
     this.sequence = createSequence(sequence);
+    this.#saveSequence();
     this.restart();
   }
 
@@ -192,6 +203,7 @@ export class TimerEngine {
     const oldIndex = this.index;
     const before = this.sequence.parts;
     this.sequence = createSequence({ ...this.sequence, ...changes });
+    this.#saveSequence();
 
     for (const part of this.sequence.parts) {
       const old = before.find((p) => p.id === part.id);
@@ -241,9 +253,12 @@ export class TimerEngine {
     if (this.run.currentId === null) this.run.currentId = this.plan.segments[0]?.id ?? null;
   }
 
+  #saveSequence() {
+    this.storage.save("sequence", this.sequence);
+  }
+
   #commit() {
     this.#replan();
-    this.storage.save("sequence", this.sequence);
     this.storage.save("run", this.run);
     this.bus.emit("change", this.snapshot());
   }

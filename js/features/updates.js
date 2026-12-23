@@ -19,7 +19,8 @@ export function setupUpdates({ engine }) {
 
   const ask = async () => {
     const now = Date.now();
-    if (!registration.waiting || accepted) return;
+    // No controller: this is the first visit, so there is nothing to update
+    if (!registration.waiting || !navigator.serviceWorker.controller || accepted) return;
     if (now - openedAt > JUST_OPENED_MS || now - askedAt < ASK_AGAIN_MS) return;
     if (engine.isActive || document.querySelector("dialog[open]")) return;
     askedAt = now;

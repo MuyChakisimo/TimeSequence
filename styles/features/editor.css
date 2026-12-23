@@ -7,9 +7,8 @@
 .time-pair { display: flex; align-items: center; gap: 6px; }
 .time-pair input { width: 60px; }
 .editor-option { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.875rem; }
-.toggle[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
 .editor-top .icon-button { background-color: var(--raised); }
-.editor-top .toggle[aria-pressed="true"] { background-color: var(--accent); }
+.editor-top .toggle[aria-pressed="true"] { background-color: var(--accent); color: var(--accent-text); }
 .delete-button { margin-left: auto; color: var(--danger); }
 
 .editor-heading { display: flex; align-items: center; gap: 12px; margin-top: 14px; }

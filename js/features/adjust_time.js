@@ -1,6 +1,6 @@
 import { h, icon, slot } from "../core/dom.js";
 import { openDialog } from "../core/dialog.js";
-import { language, t } from "../core/i18n.js";
+import { t } from "../core/i18n.js";
 import { formatClock, formatDuration } from "../core/time.js";
 
 const STEPS = [30, 60, 300]; // seconds
@@ -22,7 +22,7 @@ export function setupAdjustTime({ bus, engine }) {
       const usable = segment && phase === "part" && status !== "done";
       title.textContent = !usable ? t("nothingToAdjust") : segment.kind === "gap" ? t("transition") : segment.title || t("untitled");
       time.textContent = usable ? formatDuration(Math.ceil(leftMs / 1000)) : "";
-      ends.textContent = usable ? `${t("ends")} ${formatClock(Date.now() + totalLeftMs, language)}` : "";
+      ends.textContent = usable ? `${t("ends")} ${formatClock(Date.now() + totalLeftMs)}` : "";
       buttons.forEach((button) => (button.disabled = !engine.canAdjust(Number(button.dataset.step))));
     };
 
@@ -39,7 +39,7 @@ export function setupAdjustTime({ bus, engine }) {
   const button = h("button", {
     class: "icon-button", type: "button", "aria-label": t("adjustTime"), title: t("adjustTime"), onclick: open,
   }, icon("plusminus"));
-  slot("add").append(button);
+  slot("adjust").append(button);
   bus.on("change", ({ segment, phase, status }) => {
     button.disabled = !segment || phase !== "part" || status === "done";
   });

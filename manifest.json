@@ -7,7 +7,7 @@
   "display": "standalone",
   "background_color": "#101214",
   "theme_color": "#101214",
-  "description": "Meeting timer that runs a sequence of countdowns, with templates and offline support.",
+  "description": "Meeting timer that runs a sequence of countdowns, with saved sequences and offline support.",
   "icons": [
     {
       "src": "./icons/icon-180.png",
