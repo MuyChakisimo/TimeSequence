@@ -113,3 +113,67 @@ test("a full meeting ends after exactly 105 minutes", () => {
   wait(1);
   assert.equal(engine.snapshot().status, "done");
 });
+
+/* ---------- moving transitions ---------- */
+
+const withGaps = {
+  limitSec: 1000, gapSec: 60,
+  parts: [
+    { id: "a", title: "A", seconds: 100, section: "tesoros" },
+    { id: "b", title: "B", seconds: 100, section: "tesoros" },
+    { id: "c", title: "C", seconds: 100, section: "tesoros" },
+    { id: "s", title: "S", auto: true },
+  ],
+};
+const order = (engine) => engine.plan.segments.map((s) => (s.kind === "gap" ? "-" : s.id)).join("");
+const gapIds = (engine) => engine.plan.segments.filter((s) => s.kind === "gap").map((s) => s.id);
+
+test("a transition can move anywhere and the total stays exact", () => {
+  const { engine } = setup(withGaps);
+  assert.equal(order(engine), "a-b-cs");
+  const id = engine.movePart(gapIds(engine)[0], "s");
+  assert.equal(order(engine), "ab-c-s");
+  assert.ok(gapIds(engine).includes(id));
+  assert.equal(engine.plan.total, 1000);
+  engine.movePart(id, "a");
+  assert.equal(order(engine), "-ab-cs");
+  engine.movePart(id, null);
+  assert.equal(order(engine), "ab-cs-");
+});
+
+test("moving parts keeps untouched transitions automatic", () => {
+  const { engine } = setup(withGaps);
+  engine.movePart("c", gapIds(engine)[0]);
+  assert.equal(order(engine), "a-c-bs");
+  assert.equal(engine.sequence.gapSec, 60);
+});
+
+test("a transition can be retimed or removed", () => {
+  const { engine } = setup(withGaps);
+  engine.updatePart(gapIds(engine)[0], { seconds: 30 });
+  assert.deepEqual(engine.plan.segments.filter((s) => s.kind === "gap").map((s) => s.seconds), [30, 60]);
+  engine.removePart(gapIds(engine)[0]);
+  assert.equal(order(engine), "ab-cs");
+  assert.equal(engine.plan.total, 1000);
+});
+
+test("moving a later transition does not disturb the one running", () => {
+  const { engine, wait } = setup(withGaps);
+  engine.toggle(); wait(110);
+  assert.equal(engine.snapshot().segment.kind, "gap");
+  engine.movePart(gapIds(engine)[1], "s");
+  assert.equal(order(engine), "a-bc-s");
+  assert.deepEqual([engine.snapshot().segment.kind, at(engine)[3], engine.index], ["gap", 50, 1]);
+  engine.movePart(gapIds(engine)[0], "s");
+  assert.equal(order(engine), "a-bc-s");
+});
+
+test("keyboard moves one place for parts and transitions", () => {
+  const { engine } = setup(withGaps);
+  engine.nudge("b", -1);
+  assert.equal(order(engine), "b-a-cs");
+  const id = engine.nudge(gapIds(engine)[0], 1);
+  assert.equal(order(engine), "ba--cs");
+  engine.nudge(id, -1);
+  assert.equal(order(engine), "b-a-cs");
+});

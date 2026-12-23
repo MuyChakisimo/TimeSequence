@@ -1,5 +1,5 @@
 import { buildPlan } from "./planner.js";
-import { createSequence } from "./sequence.js";
+import { createPart, createSequence } from "./sequence.js";
 
 // The one source of truth for the running timer.
 //
@@ -214,25 +214,79 @@ export class TimerEngine {
     this.edit({ parts: [...this.sequence.parts, part] });
   }
 
-  updatePart(id, changes) {
+  updatePart(segmentId, changes) {
+    const id = this.#ownId(segmentId);
     this.edit({ parts: this.sequence.parts.map((p) => (p.id === id ? { ...p, ...changes } : p)) });
   }
 
-  removePart(id) {
+  removePart(segmentId) {
+    const id = this.#ownId(segmentId);
     this.edit({ parts: this.sequence.parts.filter((p) => p.id !== id) });
   }
 
-  // Puts a part right before another one, or last when beforeId is null.
-  movePart(id, beforeId) {
-    if (id === beforeId || !this.canMove(id) || (beforeId && !this.canMove(beforeId))) return;
+  // Puts a part or transition right before another, or last when beforeId is
+  // null. Returns the id of the moved item, which is new for a transition that
+  // was automatic until now.
+  movePart(segmentId, beforeSegmentId) {
+    let id = segmentId;
+    let beforeId = beforeSegmentId;
+    if (id === beforeId || !this.canMove(id) || (beforeId && !this.canMove(beforeId))) return id;
+    if (this.#isAutoGap(id)) {
+      const ids = this.#fixTransitions();
+      id = ids.get(id);
+      beforeId = ids.get(beforeId) ?? beforeId;
+    } else if (this.#isAutoGap(beforeId)) {
+      // Automatic transitions follow the parts, so aim for the part after it.
+      beforeId = this.plan.segments[this.plan.segments.findIndex((s) => s.id === beforeId) + 1].id;
+      if (id === beforeId) return id;
+    }
     const parts = this.sequence.parts.filter((p) => p.id !== id);
     const moved = this.sequence.parts.find((p) => p.id === id);
     const at = beforeId ? parts.findIndex((p) => p.id === beforeId) : parts.length;
     parts.splice(at, 0, moved);
     this.edit({ parts });
+    return id;
+  }
+
+  // Moves one place left (-1) or right (1), for the keyboard.
+  nudge(id, direction) {
+    const list = this.plan.segments.filter((s) => this.#isAutoGap(id) || !this.#isAutoGap(s.id));
+    const at = list.findIndex((s) => s.id === id);
+    if (!list[at + direction]) return id;
+    return this.movePart(id, direction < 0 ? list[at - 1].id : (list[at + 2]?.id ?? null));
   }
 
   /* ---------- internals ---------- */
+
+  #isAutoGap(id) {
+    return Boolean(id) && !this.sequence.parts.some((p) => p.id === id) && this.plan.segments.some((s) => s.id === id);
+  }
+
+  // The id to edit: an automatic transition first becomes an item of its own.
+  #ownId(id) {
+    return this.#isAutoGap(id) ? this.#fixTransitions().get(id) : id;
+  }
+
+  // Turns every automatic transition into an item the user can place freely.
+  // From then on they stay where they are. Returns old id -> new id.
+  #fixTransitions() {
+    const ids = new Map();
+    const parts = this.plan.segments.map((segment) => {
+      const part = this.sequence.parts.find((p) => p.id === segment.id);
+      if (part) return part;
+      const gap = createPart({ transition: true, seconds: segment.seconds });
+      ids.set(segment.id, gap.id);
+      return gap;
+    });
+    const rename = (record) =>
+      Object.fromEntries(Object.entries(record).map(([id, value]) => [ids.get(id) ?? id, value]));
+    this.run.frozen = rename(this.run.frozen);
+    this.run.skipped = rename(this.run.skipped);
+    this.run.currentId = ids.get(this.run.currentId) ?? this.run.currentId;
+    this.sequence = createSequence({ ...this.sequence, gapSec: 0, parts });
+    this.#replan();
+    return ids;
+  }
 
   #replan() {
     this.plan = buildPlan(this.sequence, this.run.frozen);

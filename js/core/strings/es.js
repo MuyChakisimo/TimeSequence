@@ -22,7 +22,7 @@ export default {
   deleteTemplate: "¿Eliminar la plantilla «{name}»?",
   name: "Nombre", limit: "Límite total (min)", gap: "Entre asignaciones (min)", startTime: "Hora de inicio",
   noLimitHint: "Deja el límite en 0 si no hay límite.",
-  parts: "Partes", addPart: "Agregar parte", moveUp: "Subir", moveDown: "Bajar",
+  parts: "Partes", addPart: "Agregar parte", addTransition: "Agregar transición", moveUp: "Subir", moveDown: "Bajar",
   untitled: "Sin título", saveAsTemplate: "Guardar como plantilla",
   sequence: "Secuencia", editSequence: "Editar secuencia actual",
   startOver: "Empezar de nuevo", clear: "Borrar secuencia",

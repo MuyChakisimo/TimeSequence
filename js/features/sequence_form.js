@@ -45,6 +45,17 @@ export function openSequenceForm({ title, sequence, actions }) {
     const small = (name, label, disabled, onclick, extra = "") =>
       h("button", { class: `icon-button icon-small ${extra}`, type: "button", "aria-label": label, title: label, disabled, onclick }, icon(name));
 
+    const buttons = h("span", { class: "part-buttons" },
+      small("up", t("moveUp"), index === 0, () => move(index, -1), "move-up"),
+      small("down", t("moveDown"), index === draft.parts.length - 1, () => move(index, 1), "move-down"),
+      small("close", t("delete"), false, () => { draft.parts.splice(index, 1); renderParts(); }));
+
+    if (part.transition) {
+      return h("li", { class: "part-row part-transition" },
+        h("span", {}, t("transition")),
+        h("div", { class: "part-tools" }, time, buttons));
+    }
+
     return h("li", { class: `part-row section-${part.section}` },
       h("input", { class: "part-title", type: "text", maxlength: 80, value: part.title, placeholder: t("title"), "aria-label": t("title"),
         oninput: (e) => (part.title = e.target.value) }),
@@ -59,15 +70,18 @@ export function openSequenceForm({ title, sequence, actions }) {
           e.target.closest("li").className = `part-row section-${part.section}`;
           refresh();
         }),
-        h("span", { class: "part-buttons" },
-          small("up", t("moveUp"), index === 0, () => move(index, -1), "move-up"),
-          small("down", t("moveDown"), index === draft.parts.length - 1, () => move(index, 1), "move-down"),
-          small("close", t("delete"), false, () => { draft.parts.splice(index, 1); renderParts(); }))));
+        buttons));
   };
 
   const renderParts = () => {
     list.replaceChildren(...draft.parts.map(row));
     refresh();
+  };
+
+  const add = (part) => {
+    draft.parts.push(createPart(part));
+    renderParts();
+    list.lastElementChild.querySelector("input").focus();
   };
 
   const minutesField = (label, key) =>
@@ -86,11 +100,9 @@ export function openSequenceForm({ title, sequence, actions }) {
     h("p", { class: "hint" }, t("noLimitHint")),
     h("h3", {}, t("parts")),
     list,
-    h("button", { class: "button", type: "button", onclick: () => {
-      draft.parts.push(createPart());
-      renderParts();
-      list.lastElementChild.querySelector("input").focus();
-    } }, t("addPart")),
+    h("div", { class: "field-row" },
+      h("button", { class: "button", type: "button", onclick: () => add() }, t("addPart")),
+      h("button", { class: "button", type: "button", onclick: () => add({ transition: true, seconds: 60 }) }, t("addTransition"))),
   );
 
   // Each action gets the finished sequence, only when it is valid.

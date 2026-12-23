@@ -46,3 +46,5 @@
   .part-tools select { flex: 1 1 90px; width: auto; }
   .part-buttons { margin-left: auto; }
 }
+
+.part-transition { align-items: center; border: 1px dashed var(--line); background: transparent; color: var(--muted); }

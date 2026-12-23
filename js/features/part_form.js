@@ -12,7 +12,7 @@ export const numberInput = (value, label, max, oninput) =>
   h("input", { type: "number", inputmode: "numeric", min: 0, max, value: value || "", placeholder: "0", "aria-label": label, oninput });
 
 // Fields for one part. `read()` returns the values, or null if the time is missing.
-export function createPartForm(part = {}, { simple = false } = {}) {
+export function createPartForm(part = {}, { simple = false, timeOnly = false } = {}) {
   const title = h("input", { type: "text", maxlength: 80, value: part.title ?? "", autocomplete: "off" });
   const minutes = numberInput(Math.floor((part.seconds ?? 0) / 60), t("minutes"), 600);
   const seconds = numberInput((part.seconds ?? 0) % 60, t("seconds"), 59);
@@ -27,11 +27,12 @@ export function createPartForm(part = {}, { simple = false } = {}) {
   auto.addEventListener("change", syncAuto);
   syncAuto();
 
+  const full = !simple && !timeOnly;
   const el = h("div", { class: "form" },
-    h("label", { class: "field" }, t("title"), title),
+    !timeOnly && h("label", { class: "field" }, t("title"), title),
     time,
-    !simple && h("label", { class: "check" }, auto, t("autoFill")),
-    !simple && h("label", { class: "field" }, t("section"), section),
+    full && h("label", { class: "check" }, auto, t("autoFill")),
+    full && h("label", { class: "field" }, t("section"), section),
     error);
 
   return {
@@ -43,6 +44,7 @@ export function createPartForm(part = {}, { simple = false } = {}) {
         minutes.focus();
         return null;
       }
+      if (timeOnly) return { seconds: total };
       return { title: title.value.trim() || t("untitled"), seconds: total, auto: auto.checked, section: section.value };
     },
   };

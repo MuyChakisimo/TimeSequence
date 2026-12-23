@@ -12,12 +12,21 @@ export function setupSequenceStrip({ bus, engine }) {
   const drag = enableDragSort(track, {
     canMove: (id) => engine.canMove(id),
     onDrop: (id, beforeId) => engine.movePart(id, beforeId),
+    onNudge: (id, direction) => engine.nudge(id, direction),
     onTap: (id) => bus.emit("part:edit", id),
   });
 
   const box = (segment, state) => {
     if (segment.kind === "gap") {
-      return h("li", { class: `strip-gap is-${state}`, title: t("transition") }, formatDuration(segment.seconds));
+      return h("li", {},
+        h("button", {
+          type: "button",
+          class: `strip-gap is-${state}`,
+          "data-part": segment.id,
+          "aria-label": `${t("transition")} ${formatDuration(segment.seconds)}`,
+          "aria-current": state === "current" && "step",
+          title: t("transition"),
+        }, formatDuration(segment.seconds)));
     }
     return h("li", {},
       h("button", {

@@ -5,7 +5,7 @@ const HOLD_MS = 280;
 const MOVE_PX = 6;
 const EDGE_PX = 48;
 
-export function enableDragSort(track, { canMove, onDrop, onTap }) {
+export function enableDragSort(track, { canMove, onDrop, onNudge, onTap }) {
   let drag = null;
   let suppressClick = false;
 
@@ -81,6 +81,7 @@ export function enableDragSort(track, { canMove, onDrop, onTap }) {
     cancel();
     if (!active) return;
     suppressClick = true;
+    setTimeout(() => (suppressClick = false)); // only the click this drag causes
     if (beforeId !== nextId) onDrop(id, beforeId);
   });
 
@@ -98,11 +99,7 @@ export function enableDragSort(track, { canMove, onDrop, onTap }) {
     const el = event.target.closest("[data-part]");
     if (!el || !event.altKey || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
     event.preventDefault();
-    const list = items();
-    const at = list.indexOf(el);
-    const id = el.dataset.part;
-    if (event.key === "ArrowLeft" && at > 0) onDrop(id, list[at - 1].dataset.part);
-    if (event.key === "ArrowRight" && at < list.length - 1) onDrop(id, list[at + 2]?.dataset.part ?? null);
+    const id = onNudge(el.dataset.part, event.key === "ArrowLeft" ? -1 : 1);
     track.querySelector(`[data-part="${CSS.escape(id)}"]`)?.focus();
   });
 

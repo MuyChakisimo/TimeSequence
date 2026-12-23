@@ -1,5 +1,6 @@
 // Turns an editable sequence into the exact list of countdowns to run.
-//   - adds a transition between two assignments in a row
+//   - adds a transition between two assignments in a row (transitions the user
+//     placed by hand are ordinary items in `parts`)
 //   - gives "auto" parts (songs) an equal share of whatever time is left
 //   - reports when everything together goes past the limit
 //
@@ -10,7 +11,7 @@ export const MIN_AUTO_SECONDS = 120; // a song never shrinks below this
 export const DEFAULT_AUTO_SECONDS = 300; // used when there is no limit
 
 const isAssignment = (part, usesSections) =>
-  !part.auto && (!usesSections || part.section !== "none");
+  !part.auto && !part.transition && (!usesSections || part.section !== "none");
 
 export function buildPlan(sequence, frozen = {}) {
   const { parts, limitSec = 0, gapSec = 0 } = sequence;
@@ -18,7 +19,7 @@ export function buildPlan(sequence, frozen = {}) {
   const segments = [];
 
   parts.forEach((part, index) => {
-    segments.push({ ...part, kind: "part", seconds: frozen[part.id] ?? part.seconds });
+    segments.push({ ...part, kind: part.transition ? "gap" : "part", seconds: frozen[part.id] ?? part.seconds });
 
     const next = parts[index + 1];
     const id = `gap:${part.id}`;

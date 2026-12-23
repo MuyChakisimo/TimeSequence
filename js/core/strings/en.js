@@ -22,7 +22,7 @@ export default {
   deleteTemplate: "Delete the template “{name}”?",
   name: "Name", limit: "Total limit (min)", gap: "Between assignments (min)", startTime: "Start time",
   noLimitHint: "Leave the limit at 0 for no limit.",
-  parts: "Parts", addPart: "Add part", moveUp: "Move up", moveDown: "Move down",
+  parts: "Parts", addPart: "Add part", addTransition: "Add transition", moveUp: "Move up", moveDown: "Move down",
   untitled: "Untitled", saveAsTemplate: "Save as template",
   sequence: "Sequence", editSequence: "Edit current sequence",
   startOver: "Start over", clear: "Clear sequence",
