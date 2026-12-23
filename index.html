@@ -26,6 +26,53 @@
     <main data-slot="timer"></main>
     <section data-slot="clock"></section>
     <footer data-slot="progress"></footer>
+
+    <!-- Safety net: if the app can't start (usually old and new files mixed right
+         after an update), download every file again and reload once. If that
+         doesn't help, say so instead of leaving a black screen. -->
+    <script>
+      (function () {
+        var KEY = "timesequence-repaired";
+        var started = false;
+
+        function showMessage() {
+          var button = document.createElement("button");
+          button.className = "button button-primary";
+          button.textContent = "Reintentar / Try again";
+          button.onclick = repair;
+          var text = document.createElement("p");
+          text.textContent = "No se pudo abrir la aplicación. / The app could not open.";
+          document.querySelector('[data-slot="timer"]').replaceChildren(text, button);
+        }
+
+        async function repair() {
+          try {
+            var worker = await (await fetch("./service-worker.js", { cache: "reload" })).text();
+            var files = Array.from(worker.matchAll(/^ {2}"(\.\/[^"]*)"/gm), function (m) { return m[1]; });
+            var registration = await navigator.serviceWorker?.getRegistration();
+            await registration?.unregister();
+            var keys = "caches" in window ? await caches.keys() : [];
+            await Promise.all(keys.filter(function (k) { return k.startsWith("timesequence-"); })
+              .map(function (k) { return caches.delete(k); }));
+            await Promise.all(files.map(function (f) { return fetch(f, { cache: "reload" }); }));
+            sessionStorage.setItem(KEY, "1");
+            location.reload();
+          } catch (error) {
+            showMessage();
+          }
+        }
+
+        window.addEventListener("error", function () {
+          if (started || document.documentElement.dataset.ready) return;
+          started = true;
+          if (sessionStorage.getItem(KEY)) showMessage();
+          else repair();
+        }, true);
+        window.addEventListener("load", function () {
+          if (document.documentElement.dataset.ready) sessionStorage.removeItem(KEY);
+        });
+      })();
+    </script>
     <script type="module" src="./js/app.js"></script>
   </body>
 </html>

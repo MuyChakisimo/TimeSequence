@@ -20,3 +20,4 @@ const app = {
 
 features.forEach((setup) => setup(app));
 app.engine.start();
+document.documentElement.dataset.ready = "true"; // tells the safety net in index.html all is well
