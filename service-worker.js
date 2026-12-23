@@ -1,63 +1,97 @@
-const CACHE_NAME = "timesequence-v4.1.1";
+// When you change any file: raise VERSION here and in js/version.js.
+// When you add or remove a file: update FILES (tests check both).
+const VERSION = "2.0.0";
+const PREFIX = "timesequence-app-";
+const CACHE = PREFIX + VERSION;
 
-const APP_SHELL = [
+const FILES = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./styles/main.css",
-  "./js/app.js",
   "./icons/icon-180.png",
   "./icons/icon-192.png",
   "./icons/icon-256.png",
   "./icons/icon-512.png",
+  "./js/app.js",
+  "./js/core/dialog.js",
+  "./js/core/dom.js",
+  "./js/core/drag_sort.js",
+  "./js/core/event_bus.js",
+  "./js/core/i18n.js",
+  "./js/core/id.js",
+  "./js/core/storage.js",
+  "./js/core/strings/en.js",
+  "./js/core/strings/es.js",
+  "./js/core/time.js",
+  "./js/data/default_template.js",
+  "./js/data/legacy_presets.js",
+  "./js/data/template_store.js",
+  "./js/engine/level.js",
+  "./js/engine/planner.js",
+  "./js/engine/sequence.js",
+  "./js/engine/timer_engine.js",
+  "./js/features/add_timer.js",
+  "./js/features/clock.js",
+  "./js/features/controls.js",
+  "./js/features/index.js",
+  "./js/features/menu.js",
+  "./js/features/options.js",
+  "./js/features/part_editor.js",
+  "./js/features/part_form.js",
+  "./js/features/pdf_import.js",
+  "./js/features/progress_bar.js",
+  "./js/features/sequence_editor.js",
+  "./js/features/sequence_form.js",
+  "./js/features/sequence_strip.js",
+  "./js/features/templates.js",
+  "./js/features/timer_display.js",
+  "./js/features/updates.js",
+  "./js/features/urgency.js",
+  "./js/features/wake_lock.js",
+  "./js/import/pdf_text.js",
+  "./js/import/program_parser.js",
+  "./js/version.js",
+  "./styles/base.css",
+  "./styles/features/clock.css",
+  "./styles/features/controls.css",
+  "./styles/features/dialogs.css",
+  "./styles/features/forms.css",
+  "./styles/features/sequence.css",
+  "./styles/features/timer.css",
+  "./styles/features/urgency.css",
+  "./styles/layout.css",
+  "./styles/main.css",
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)),
-  );
-  self.skipWaiting();
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(FILES.map((url) => new Request(url, { cache: "reload" })));
+    // Version 1 has no way to switch to a waiting update, so replace it now.
+    const hadVersion1 = (await caches.keys()).some((key) => key.startsWith("timesequence-v"));
+    if (hadVersion1) await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((key) => key !== CACHE_NAME)
-            .map((key) => caches.delete(key)),
-        ),
-      ),
-  );
-  self.clients.claim();
+  event.waitUntil((async () => {
+    // Only our own caches: other apps can share this web address.
+    const old = (await caches.keys()).filter((key) => key.startsWith("timesequence-") && key !== CACHE);
+    await Promise.all(old.map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data === "activate") self.skipWaiting();
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
-
-  event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) {
-        return cachedResponse;
-      }
-
-      return fetch(event.request)
-        .then((networkResponse) => {
-          if (!networkResponse || networkResponse.status !== 200) {
-            return networkResponse;
-          }
-
-          const responseClone = networkResponse.clone();
-
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseClone);
-          });
-
-          return networkResponse;
-        })
-        .catch(() => caches.match("./index.html"));
-    }),
-  );
+  const { request } = event;
+  if (request.method !== "GET" || new URL(request.url).origin !== location.origin) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const cached = await cache.match(request.mode === "navigate" ? "./index.html" : request, { ignoreSearch: true });
+    return cached || fetch(request);
+  })());
 });

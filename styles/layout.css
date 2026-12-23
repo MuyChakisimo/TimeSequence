@@ -1,0 +1,21 @@
+/* Top to bottom: buttons, sequence, title + timer, clock, progress bar */
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+    max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  gap: 12px;
+}
+
+.top-bar {
+  display: grid;
+  grid-template-columns: 48px 1fr 48px;
+  align-items: center;
+}
+
+[data-slot="timer"] { flex: 1; min-height: 0; }
+
+@media (max-height: 480px) {
+  body { gap: 6px; }
+}

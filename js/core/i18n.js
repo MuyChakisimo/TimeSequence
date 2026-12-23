@@ -1,0 +1,17 @@
+import { storage } from "./storage.js";
+import es from "./strings/es.js";
+import en from "./strings/en.js";
+
+const LANGUAGES = { es, en };
+export const language = LANGUAGES[storage.load("language")] ? storage.load("language") : "es";
+
+// t("nextUp", { title: "Canción" }) fills {title} in the text
+export function t(key, values = {}) {
+  const text = LANGUAGES[language][key] ?? en[key] ?? key;
+  return text.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? "");
+}
+
+export function setLanguage(code) {
+  storage.save("language", code);
+  location.reload(); // a running timer picks up where it should be
+}

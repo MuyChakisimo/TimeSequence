@@ -1,0 +1,73 @@
+:root {
+  color-scheme: dark;
+  --bg: #101214;
+  --surface: #1a1d21;
+  --raised: #282d33;
+  --line: #3b424a;
+  --text: #f3f4f2;
+  --muted: #a9b0b7;
+  --accent: #7446b8; /* the purple tie in the app icon */
+  --accent-text: #ffffff;
+  --danger: #ff8073;
+
+  /* Meeting sections */
+  --tesoros: #2b626c;
+  --maestros: #865700;
+  --vida: #8f2a1c;
+
+  /* Set by urgency.css from the time left */
+  --state: #62d592;
+
+  --radius: 10px;
+  --digits: "Bahnschrift", "DIN Alternate", "Roboto Condensed", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 1rem/1.4 system-ui, "Segoe UI", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3, p, ol, ul { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+button:disabled { opacity: 0.4; cursor: default; }
+:focus-visible { outline: 3px solid #b794f0; outline-offset: 2px; }
+
+.icon { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.icon-filled { fill: currentColor; stroke: none; }
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.icon-button:hover:enabled { background: var(--raised); }
+
+.button {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+  font-weight: 600;
+}
+.button:hover:enabled { border-color: var(--muted); }
+.button-primary { border-color: transparent; background: var(--accent); color: var(--accent-text); }
+.button-danger { background: transparent; color: var(--danger); }
+.button-wide { width: 100%; text-align: left; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

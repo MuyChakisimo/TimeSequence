@@ -1,0 +1,25 @@
+.controls { display: flex; justify-content: center; gap: 10px; }
+
+.control {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.control:hover:enabled { background: var(--raised); }
+.control-main { width: 104px; background: var(--text); color: var(--bg); }
+.control-main:hover:enabled { background: #fff; }
+.control-main .icon { width: 1.9rem; height: 1.9rem; }
+
+@media (max-width: 420px) {
+  .controls { gap: 6px; }
+  .control { width: 56px; }
+  .control-main { width: 88px; }
+}
+@media (max-height: 480px) {
+  .control, .top-bar .icon-button { height: 44px; }
+}

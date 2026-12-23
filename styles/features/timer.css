@@ -1,0 +1,45 @@
+[data-slot="timer"] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.timer-title {
+  max-width: 100%;
+  font-size: clamp(1.35rem, 4.2vmin + 0.4rem, 3.25rem);
+  font-weight: 700;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+/* The digits size themselves to this box, so they are always as big as fits. */
+.timer-stage {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 0;
+  container-type: size;
+}
+.timer-digits {
+  color: var(--state);
+  font-family: var(--digits);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+.timer-digits[data-size="tiny"] { font-size: min(45cqw, 105cqh); }
+.timer-digits[data-size="short"] { font-size: min(35cqw, 105cqh); }
+.timer-digits[data-size="medium"] { font-size: min(29cqw, 105cqh); }
+.timer-digits[data-size="long"] { font-size: min(24cqw, 105cqh); }
+
+.timer-next { min-height: 1.4em; color: var(--muted); font-size: clamp(1rem, 2.4vmin + 0.3rem, 1.6rem); }
+
+@media (max-height: 480px) {
+  .timer-title { font-size: 1.15rem; }
+  .timer-next { display: none; }
+}
+
+/* Progress bar */
+.progress-track { height: clamp(14px, 5vh, 44px); overflow: hidden; border-radius: var(--radius); background: var(--surface); }
+.progress-fill { height: 100%; background: var(--state); transform-origin: left; transition: transform 0.2s linear; }

@@ -1,18 +1,30 @@
-export function formatSecondsToClock(totalSeconds) {
-  const safe = Math.max(0, Math.floor(totalSeconds));
+const pad = (value) => String(value).padStart(2, "0");
+
+// 65 -> "1:05", 3700 -> "1:01:40"
+export function formatDuration(totalSeconds) {
+  const safe = Math.max(0, Math.round(totalSeconds));
   const hours = Math.floor(safe / 3600);
   const minutes = Math.floor((safe % 3600) / 60);
   const seconds = safe % 60;
-
-  return [hours, minutes, seconds]
-    .map((value) => String(value).padStart(2, "0"))
-    .join(":");
+  return hours
+    ? `${hours}:${pad(minutes)}:${pad(seconds)}`
+    : `${minutes}:${pad(seconds)}`;
 }
 
-export function normalizeDuration(hours, minutes, seconds) {
-  const h = Math.max(0, Number(hours) || 0);
-  const m = Math.max(0, Number(minutes) || 0);
-  const s = Math.max(0, Number(seconds) || 0);
+// 12 or 24 hours follows the device, whatever the app language is
+const { hour12 } = new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions();
 
-  return h * 3600 + m * 60 + s;
+export function formatClock(timestamp, locale) {
+  return new Date(timestamp).toLocaleTimeString(locale, {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12,
+  });
+}
+
+// "19:30" -> timestamp for that time on the same day as `now`
+export function timeOnDay(hhmm, now) {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(hhmm || "");
+  if (!match) return null;
+  return new Date(now).setHours(Number(match[1]), Number(match[2]), 0, 0);
 }

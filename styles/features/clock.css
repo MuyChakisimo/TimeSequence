@@ -1,0 +1,7 @@
+[data-slot="clock"] { display: flex; justify-content: space-between; gap: 12px; }
+.clock-cell { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+.clock-cell span { color: var(--muted); font-size: 0.875rem; }
+.clock-cell strong { font-size: clamp(1.05rem, 2.6vmin + 0.3rem, 1.75rem); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.clock-cell em { font-style: normal; font-weight: 600; }
+.clock-cell em[data-tone="late"] { color: #ffc94d; }
+.clock-cell em[data-tone="good"] { color: #62d592; }

@@ -1,0 +1,70 @@
+.strip-summary { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; color: var(--muted); font-size: 0.875rem; }
+.strip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strip-total { flex: none; font-variant-numeric: tabular-nums; }
+.strip-total.is-over { color: #ffc94d; font-weight: 700; }
+
+.strip-track {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  padding: 5px;
+  margin: 0 -5px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.strip-track > li { flex: none; }
+
+.strip-box, .strip-extra {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  width: 148px;
+  height: 74px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--raised);
+  text-align: left;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: pan-x;
+}
+.strip-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.strip-time { font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.strip-time small { margin-left: 6px; opacity: 0.8; }
+
+.section-tesoros.strip-box { background: var(--tesoros); }
+.section-maestros.strip-box { background: var(--maestros); }
+.section-vida.strip-box { background: var(--vida); }
+
+.strip-gap { display: grid; place-items: center; padding: 0 2px; color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+
+.is-current { box-shadow: 0 0 0 3px var(--text); }
+.strip-gap.is-current { padding: 0 8px; border-radius: var(--radius); color: var(--text); }
+.is-done { opacity: 0.38; }
+
+.is-dragging { position: relative; z-index: 2; opacity: 0.9; cursor: grabbing; box-shadow: 0 8px 20px #000a; }
+.drop-before { box-shadow: -5px 0 0 0 #c9adf5; }
+.drop-after { box-shadow: 5px 0 0 0 #c9adf5; }
+
+@media (max-width: 600px), (max-height: 480px) {
+  .strip-box, .strip-extra { width: 122px; height: 62px; padding: 6px 8px; }
+  .strip-title { font-size: 0.75rem; }
+}
+@media (max-height: 480px) {
+  .strip-box, .strip-extra { height: 46px; }
+  .strip-title { -webkit-line-clamp: 1; }
+}

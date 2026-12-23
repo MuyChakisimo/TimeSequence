@@ -1,0 +1,12 @@
+/* Timer and bar colors by time left (js/features/urgency.js) */
+[data-level="warn"] { --state: #ffc53d; }
+[data-level="danger"], [data-level="over"] { --state: #ff6252; }
+
+/* Silent warning: about one gentle blink a second at most */
+@keyframes flash { 50% { opacity: 0.25; } }
+[data-flash="slow"] .timer-digits { animation: flash 2s ease-in-out infinite; }
+[data-flash="fast"] :is(.timer-digits, .progress-fill) { animation: flash 1s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-flash] :is(.timer-digits, .progress-fill) { animation: none; }
+}
