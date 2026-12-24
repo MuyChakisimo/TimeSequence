@@ -14,6 +14,10 @@ export function h(tag, props = {}, ...children) {
   return el;
 }
 
+// "4:40" as text with every ":" raised to the middle of the digits
+export const withColons = (text) =>
+  text.split(/(:)/).map((piece) => (piece === ":" ? h("span", { class: "colon" }, piece) : piece));
+
 // Touches the page only when the text really changes
 export function setText(el, text) {
   if (el.textContent !== text) el.textContent = text;

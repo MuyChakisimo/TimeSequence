@@ -1,5 +1,9 @@
 // Finds the meeting parts and times in plain text (from a PDF or pasted).
 // Returns one entry per week: { name, parts }.
+//
+// Inside a PDF page the text can come in any order (often the heading of a week
+// comes after its parts), but a page never holds two weeks. So weeks are told
+// apart by page first, and by position only in text without pages.
 
 const INTRO = /(Palabras de introducción|Opening Comments)\s*\((\d+)\s*min/gi;
 const CLOSING = /(Palabras de conclusión|Concluding Comments)\s*\((\d+)\s*min/i;
@@ -17,20 +21,35 @@ const tidy = (text) => text.replace(/(\p{Ll})-\n(\p{Ll})/gu, "$1$2").replace(/\s
 const clean = (text) => text.normalize("NFC").replace(/\r/g, "").replace(/[_\u00A0\u2002-\u200A]+/g, " ");
 
 export function parseProgram(input) {
-  const text = clean(input);
-  const intros = [...text.matchAll(INTRO)];
+  const weeks = [];
+  for (const page of clean(input).split("\f")) {
+    const found = splitWeeks(page);
+    if (found.length) weeks.push(...found);
+    // The second page of a week. Once it has its conclusion, the rest is other material.
+    else if (weeks.length && !CLOSING.test(weeks.at(-1))) weeks.push(`${weeks.pop()}\n${page}`);
+  }
+  return weeks.map(parseWeek).filter((week) => week.parts.length > 4);
+}
 
-  // A week begins at its date heading, a little before the opening words.
+// The weeks in one page, or in pasted text: each begins at its date heading, a
+// little before the opening words.
+function splitWeeks(text) {
+  const intros = [...text.matchAll(INTRO)];
+  if (intros.length < 2) return intros.length ? [text] : [];
   const starts = intros.map((intro, i) => {
     const from = i ? intros[i - 1].index + 1 : 0;
-    const heading = [...text.slice(from, intro.index).matchAll(WEEK)].at(-1);
-    const song = [...text.slice(from, intro.index).matchAll(SONG)].at(-1);
-    return from + (heading?.index ?? song?.index ?? intro.index - from);
+    const before = text.slice(from, intro.index);
+    return from + (findHeading(before)?.index ?? [...before.matchAll(SONG)].at(-1)?.index ?? before.length);
   });
+  return starts.map((start, i) => text.slice(start, starts[i + 1]));
+}
 
-  return starts
-    .map((start, i) => parseWeek(text.slice(start, starts[i + 1])))
-    .filter((week) => week.parts.length > 2);
+// The last line with a date. The Bible reading after it can look like one too
+// ("LAMENTACIONES 3-5"), so the first match of that line is the right one.
+function findHeading(text) {
+  const matches = [...text.matchAll(WEEK)];
+  const last = matches.at(-1);
+  return last && matches.find((match) => !text.slice(match.index, last.index).includes("\n"));
 }
 
 function parseWeek(text) {
@@ -59,13 +78,13 @@ function parseWeek(text) {
     section: sectionOf(match),
   }));
 
-  const middleSong = songs.find((song) => vidaAt >= 0 && song.index > vidaAt && song.index < (closing?.index ?? Infinity));
+  const openingSong = songs.filter((song) => song.index < intro.index).at(-1);
+  const middleSong = songs.find((song) => song !== openingSong && vidaAt >= 0 && song.index > vidaAt && song.index < (closing?.index ?? Infinity));
   const firstVida = parts.findIndex((part) => part.section === "vida");
   if (firstVida >= 0) {
     parts.splice(firstVida, 0, { title: tidy(middleSong?.[0] ?? "Canción"), auto: true, section: "vida" });
   }
 
-  const openingSong = songs.find((song) => song.index < intro.index);
   const closingSong = closing && songs.find((song) => song.index > closing.index);
   parts.unshift(
     { title: tidy(openingSong?.[0] ?? "Canción y oración"), auto: true },
@@ -74,7 +93,7 @@ function parseWeek(text) {
   if (closing) parts.push({ title: tidy(closing[1]), seconds: Number(closing[2]) * 60 });
   parts.push({ title: tidy(closingSong?.[0] ?? "Canción y oración"), auto: true });
 
-  const week = tidy([...text.matchAll(WEEK)][0]?.[0] ?? "")
+  const week = tidy((findHeading(text.slice(0, intro.index)) ?? findHeading(text))?.[0] ?? "")
     .replace(/(\d) (?=\d)/g, "$1")
     .replace(/\s*[-–]\s*/g, "-")
     .toLowerCase();

@@ -1,3 +1,4 @@
+import { centerDigits } from "./core/centering.js";
 import { EventBus } from "./core/event_bus.js";
 import { language } from "./core/i18n.js";
 import { storage } from "./core/storage.js";
@@ -8,6 +9,7 @@ import { upgradeSequence } from "./data/migrate.js";
 import { features } from "./features/index.js";
 
 document.documentElement.lang = language;
+centerDigits();
 
 const bus = new EventBus();
 const upgrade = (saved) => upgradeSequence(saved, storage.load("continueAtEnd", false));

@@ -63,6 +63,9 @@ button:disabled { opacity: 0.4; cursor: default; }
 .button:hover:enabled { border-color: var(--muted); }
 .button-primary { border-color: transparent; background: var(--accent); color: var(--accent-text); }
 
+/* ":" in the middle of the digits; measured by js/core/centering.js */
+.colon { display: inline-block; transform: translateY(calc(-1 * var(--text-colon-lift, 0em))); }
+
 /* On/off switch with a small word or icon on top */
 .switch {
   display: inline-flex;

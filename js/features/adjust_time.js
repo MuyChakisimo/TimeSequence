@@ -1,4 +1,4 @@
-import { h, icon, slot } from "../core/dom.js";
+import { h, icon, slot, withColons } from "../core/dom.js";
 import { openDialog } from "../core/dialog.js";
 import { t } from "../core/i18n.js";
 import { formatClock, formatDuration } from "../core/time.js";
@@ -75,7 +75,7 @@ export function setupAdjustTime({ bus, engine }) {
         titleId = target.segment.id;
         title.value = target.segment.title;
       }
-      time.textContent = target || isNew ? formatDuration(target?.seconds ?? 0) : "";
+      time.replaceChildren(...withColons(target || isNew ? formatDuration(target?.seconds ?? 0) : ""));
       kind.textContent = target ? t(target.isCurrent && engine.isActive ? "timeLeft" : "length") : "";
       ends.textContent = target ? `${t("ends")} ${formatClock(Date.now() + target.totalLeftMs)}` : "";
       for (const button of steps) {

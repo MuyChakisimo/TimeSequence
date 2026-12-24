@@ -15,6 +15,7 @@
 .timer-stage {
   flex: 1;
   display: grid;
+  grid-template: 100% / 100%; /* centered even when the line is taller than the box */
   place-items: center;
   width: 100%;
   min-height: 0;
@@ -27,7 +28,9 @@
   font-variant-numeric: tabular-nums;
   line-height: 1;
   white-space: nowrap;
+  transform: translateY(var(--digit-shift, 0em));
 }
+:is(.timer-digits, .adjust-time) .colon { transform: translateY(calc(-1 * var(--digit-colon-lift, 0em))); }
 .timer-digits[data-size="tiny"] { font-size: min(45cqw, 105cqh); }
 .timer-digits[data-size="short"] { font-size: min(35cqw, 105cqh); }
 .timer-digits[data-size="medium"] { font-size: min(29cqw, 105cqh); }

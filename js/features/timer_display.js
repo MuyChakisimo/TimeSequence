@@ -1,4 +1,4 @@
-import { h, setText, slot } from "../core/dom.js";
+import { h, setText, slot, withColons } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 import { formatDuration } from "../core/time.js";
 
@@ -25,7 +25,7 @@ export function setupTimerDisplay({ bus }) {
       : formatDuration(Math.ceil(Math.max(0, leftMs) / 1000));
 
     setText(title, heading(state));
-    setText(digits, text);
+    if (digits.textContent !== text) digits.replaceChildren(...withColons(text));
     const size = text.length > 6 ? "long" : text.length > 5 ? "medium" : text.length > 4 ? "short" : "tiny";
     if (digits.dataset.size !== size) digits.dataset.size = size;
     setText(next, !segment || status === "done" || phase !== "part" ? "" : state.next ? t("nextUp", { title: state.next.title }) : t("lastPart"));

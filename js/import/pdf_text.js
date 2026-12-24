@@ -5,12 +5,18 @@
 // which has the right accents. Anything else yields little or no text and the
 // import window offers pasting instead.
 
-const latin1 = new TextDecoder("latin1");
+const windows1252 = new TextDecoder("windows-1252");
+
+// One character per byte, so positions match and the UTF-16 in ActualText survives
+function toBinaryText(bytes) {
+  let text = "";
+  for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+  return text;
+}
 
 export async function readPdfText(buffer) {
   const bytes = new Uint8Array(buffer);
-  const raw = Array.from({ length: Math.ceil(bytes.length / 65536) }, (_, i) =>
-    String.fromCharCode(...bytes.subarray(i * 65536, (i + 1) * 65536))).join("");
+  const raw = toBinaryText(bytes);
   if (!raw.startsWith("%PDF")) return "";
 
   const objects = indexObjects(raw);
@@ -23,7 +29,7 @@ export async function readPdfText(buffer) {
     for (const [, id] of list.matchAll(/(\d+) \d+ R/g)) content += `${await inflate(bytes, objects.get(id))}\n`;
     pages.push(readContent(content, fonts));
   }
-  return pages.join("\n");
+  return pages.join("\f"); // form feed: the parser needs to know the pages
 }
 
 function indexObjects(raw) {
@@ -72,14 +78,10 @@ function listPages(objects) {
 
 async function inflate(bytes, object) {
   if (!object?.start) return "";
-  let data = bytes.subarray(object.start, object.end);
-  if (!/FlateDecode/.test(object.dict)) return latin1.decode(data);
+  const data = bytes.subarray(object.start, object.end);
+  if (!/FlateDecode/.test(object.dict)) return toBinaryText(data);
   const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate"));
-  data = new Uint8Array(await new Response(stream).arrayBuffer());
-  // Byte-for-byte, so the UTF-16 in ActualText survives
-  let text = "";
-  for (let i = 0; i < data.length; i += 65536) text += String.fromCharCode(...data.subarray(i, i + 65536));
-  return text;
+  return toBinaryText(new Uint8Array(await new Response(stream).arrayBuffer()));
 }
 
 // Character widths, needed to tell a gap between words from normal spacing.
@@ -117,7 +119,7 @@ function decodeActual(text) {
 }
 
 const toUnicode = (codes) =>
-  new TextDecoder("windows-1252").decode(Uint8Array.from(codes, (c) => c.charCodeAt(0)));
+  windows1252.decode(Uint8Array.from(codes, (c) => c.charCodeAt(0)));
 
 function readContent(content, fonts) {
   const token = /\/ActualText\s*\(((?:\\[\s\S]|[^\\)])*)\)|\((?:\\[\s\S]|[^\\)])*\)|\/[\w.+-]+|-?\d*\.?\d+|\[|\]|[A-Za-z'"*]+/g;
@@ -138,7 +140,7 @@ function readContent(content, fonts) {
     const text = actual ?? toUnicode(codes);
     actual = null;
     if (text) {
-      if (endY !== null && Math.abs(y - endY) > size * 0.4) out += "\n";
+      if (endY !== null && (Math.abs(y - endY) > size * 0.4 || x < endX - size)) out += "\n";
       else if (endX !== null && x - endX > size * 0.12) out += " ";
       out += text;
       endY = y;
