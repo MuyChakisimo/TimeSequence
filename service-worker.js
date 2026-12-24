@@ -1,6 +1,6 @@
 // When you change any file: raise VERSION here and in js/version.js.
 // When you add or remove a file: update FILES (tests check both).
-const VERSION = "3.2.1";
+const VERSION = "3.2.2";
 const PREFIX = "timesequence-app-";
 const CACHE = PREFIX + VERSION;
 
@@ -20,6 +20,8 @@ const FILES = [
   "./js/core/event_bus.js",
   "./js/core/i18n.js",
   "./js/core/id.js",
+  "./js/core/native_feel.js",
+  "./js/core/scroll_text.js",
   "./js/core/storage.js",
   "./js/core/strings/en.js",
   "./js/core/strings/es.js",

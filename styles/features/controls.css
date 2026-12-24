@@ -20,6 +20,11 @@
   .control { width: 56px; }
   .control-main { width: 88px; }
 }
+@media (max-width: 350px) {
+  .controls { gap: 4px; }
+  .control { width: 48px; }
+  .control-main { width: 72px; }
+}
 @media (max-height: 480px) {
   .control, .top-bar .icon-button { height: 44px; }
 }

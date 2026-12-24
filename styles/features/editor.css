@@ -13,7 +13,7 @@
 .fill-button { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .editor-summary.is-over { color: #ffc94d; }
 
-.part-list { flex: 1; min-height: 0; margin: 10px -8px 0; padding: 4px 8px 16px; overflow-y: auto; }
+.part-list { flex: 1; min-height: 0; margin: 10px -8px 0; padding: 4px 8px 16px; overflow-y: auto; overscroll-behavior: contain; }
 
 .section-row, .transition-row { display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: var(--radius); }
 .section-row { flex-wrap: wrap; background: var(--section); }

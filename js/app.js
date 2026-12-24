@@ -1,6 +1,7 @@
 import { centerDigits } from "./core/centering.js";
 import { EventBus } from "./core/event_bus.js";
 import { language } from "./core/i18n.js";
+import { lockZoom } from "./core/native_feel.js";
 import { storage } from "./core/storage.js";
 import { startTicker } from "./core/ticker.js";
 import { TimerEngine } from "./engine/timer_engine.js";
@@ -10,6 +11,7 @@ import { features } from "./features/index.js";
 
 document.documentElement.lang = language;
 centerDigits();
+lockZoom();
 
 const bus = new EventBus();
 const upgrade = (saved) => upgradeSequence(saved, storage.load("continueAtEnd", false));

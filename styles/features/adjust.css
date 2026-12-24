@@ -10,3 +10,10 @@
 @media (max-width: 460px) {
   .adjust-exact > :first-child { width: 100%; }
 }
+/* Phone held sideways: all the steps in one row */
+@media (max-height: 480px) {
+  .adjust { gap: 6px; }
+  .adjust-time { font-size: 2.5rem; }
+  .adjust-steps { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .adjust-steps .button { min-height: 44px; padding-inline: 0; }
+}

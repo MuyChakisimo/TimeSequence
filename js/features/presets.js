@@ -1,6 +1,7 @@
 import { h, icon } from "../core/dom.js";
 import { confirmDialog } from "../core/dialog.js";
 import { t } from "../core/i18n.js";
+import { scrollText } from "../core/scroll_text.js";
 import { formatTotal } from "../core/time.js";
 import { buildPlan } from "../engine/planner.js";
 import { menuSection } from "./menu.js";
@@ -20,7 +21,7 @@ export function setupPresets({ bus, engine, presets, menuSections }) {
       h("button", { class: "icon-button", type: "button", "aria-label": `${label}: ${name}`, title: label, onclick }, icon(iconName));
     return h("li", { class: `preset-row ${engine.sequence.sourceId === preset.id ? "is-loaded" : ""}` },
       h("span", { class: "preset-number" }, String(index + 1)),
-      h("span", { class: "preset-name" }, name),
+      scrollText("preset-name", name),
       h("span", { class: `preset-time ${plan.overBy ? "is-over" : ""}` },
         plan.overBy ? "⚠️ " : "", formatTotal(preset.limitSec || plan.total)),
       button("load", t("load"), () => load(preset, closeMenu)),
