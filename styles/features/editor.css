@@ -3,14 +3,14 @@
 
 .editor-top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .editor-name { flex: 1 1 160px; }
-.time-pair { display: flex; align-items: center; gap: 6px; }
-.time-pair input { width: 60px; }
+.editor-ends { display: flex; align-items: center; min-height: 44px; color: var(--text); font-size: 1rem; font-weight: 600; white-space: nowrap; }
 .editor-top .icon-button { background-color: var(--raised); }
 .delete-button { color: var(--danger); }
 
 .editor-heading { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
 .editor-heading .icon-button { background: var(--accent); color: var(--accent-text); }
 .editor-summary { display: flex; align-items: center; gap: 6px; margin-left: auto; font-size: 1.125rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fill-button { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .editor-summary.is-over { color: #ffc94d; }
 
 .part-list { flex: 1; min-height: 0; margin: 10px -8px 0; padding: 4px 8px 16px; overflow-y: auto; }
@@ -23,7 +23,6 @@
 
 .grip { display: grid; place-items: center; flex: none; width: 36px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: transparent; cursor: grab; touch-action: none; }
 .part-time { display: flex; align-items: center; gap: 4px; }
-.part-time input { width: 58px; text-align: center; font-variant-numeric: tabular-nums; }
 .part-time.is-auto input:not(:focus) { border-style: dashed; background: transparent; }
 .icon-small { flex: none; width: 40px; height: 44px; background: transparent; }
 
@@ -46,16 +45,17 @@
   .editor-heading { position: sticky; top: 0; z-index: 3; padding: 6px 0; background: var(--surface); }
   .part-list { margin: 0; padding: 4px 0 16px; overflow: visible; }
 }
+@container (max-width: 800px) {
+  .editor-top { gap: 10px; }
+  .editor-top > .field:not(.editor-name) { order: 1; }
+  .editor-name { flex-basis: calc(100% - 130px); }
+}
 /* Narrow panel: the same, and each section takes two lines */
 @container (max-width: 620px) {
   .editor .dialog-body { display: block; overflow: hidden auto; padding-top: 0; }
   .editor-heading { position: sticky; top: 0; z-index: 3; margin-top: 8px; padding: 6px 0; background: var(--surface); }
   .part-list { margin: 0; padding: 4px 0 16px; overflow: visible; }
 
-  .editor-top { gap: 10px; }
-  .editor-top > .field:not(.editor-name) { order: 1; }
-  .editor-name { flex-basis: calc(100% - 130px); }
-  .time-pair input { width: 48px; padding-inline: 4px; text-align: center; }
   .section-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) 40px 40px; }
   .part-title { grid-column: 2 / 4; }
   .section-row .remove { grid-area: 1 / 4; }
@@ -64,6 +64,14 @@
   .palette { grid-column: 1 / -1; padding-left: 4px; }
   .transition-row { gap: 3px; margin-left: 0; }
   .transition-label { min-width: 0; font-size: 0.8125rem; line-height: 1.2; }
-  .part-time input { width: 50px; padding-inline: 4px; }
+  .time-field input { width: 44px; }
   .insert-row { margin-left: 34px; }
+}
+/* Phones */
+@container (max-width: 460px) {
+  .editor-heading { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 10px; }
+  .editor-summary { margin-left: 0; justify-content: flex-end; font-size: 1rem; text-align: right; }
+  .fill-button { grid-area: 2 / 1 / auto / -1; }
+  .editor-ends-field { display: flex; align-items: center; gap: 8px; width: 100%; }
+  .editor-ends { min-height: 0; }
 }

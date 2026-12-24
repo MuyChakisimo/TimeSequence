@@ -10,14 +10,14 @@ export default {
   nextUp: "Next: {title}", lastPart: "Last part", auto: "auto",
   now: "Now", left: "Left", ends: "Ends",
   onTime: "on time", late: "{min} min late", early: "{min} min early",
-  adjustTime: "Add or remove time", nothingToAdjust: "There is no time to adjust",
+  simpleTimer: "Timer", adjustTime: "Add or remove time", nothingToAdjust: "There is no time to adjust",
   clear: "Clear", clearSequence: "Clear the sequence from the screen", confirmClear: "A timer is active. Clear the sequence from the screen?",
   setTo: "Set to", apply: "Apply", timeLeft: "Time left", length: "Length",
 
   // Menu
   presets: "Preset sequences", newSequence: "New sequence", noPresets: "Tap + to create a sequence.",
   replaceActive: "A timer is active. Loading another sequence will stop it.",
-  settings: "Settings", language: "App language / Idioma",
+  language: "App language",
   version: "Version {version}", createdBy: "Created by {name}",
 
   // Sequence editor
@@ -26,9 +26,9 @@ export default {
   deleteSequence: "Delete sequence", confirmDelete: "Delete “{name}”? This can't be undone.",
   confirmDiscard: "You have unsaved changes.", discard: "Discard",
   sections: "Sections", addSection: "Add section", sectionTitle: "Section title", color: "Color",
-  addedTime: "Added timer", autoHint: "Auto: uses the leftover time, shared evenly",
+  addedTime: "Added timer", autoHint: "Auto: adjusts itself to reach the max time",
   dragHint: "Drag to move",
-  totalOf: "{total} of {limit}", overLimit: "Over the max time", autoFill: "Auto-fill {time} left over",
+  totalOf: "{total} of {limit}", overLimit: "Over the max time", autoFill: "Auto-fill",
   needTime: "Enter a time greater than 0.", needSections: "Add at least one section.",
   color_gray: "Gray", color_teal: "Teal", color_gold: "Gold", color_red: "Red",
   color_blue: "Blue", color_green: "Green", color_purple: "Purple", color_pink: "Pink",

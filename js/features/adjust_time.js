@@ -2,11 +2,13 @@ import { h, icon, slot } from "../core/dom.js";
 import { openDialog } from "../core/dialog.js";
 import { t } from "../core/i18n.js";
 import { formatClock, formatDuration } from "../core/time.js";
+import { timeField } from "../core/time_field.js";
 
 const STEPS = [30, 60, 300]; // seconds
 
-// The +/- button: changes the time of the box selected in the sequence bar,
+// The +/- button: changes the time and title of the box selected in the sequence bar,
 // or of the current one. Only the sequence on screen changes, not the saved one.
+// With nothing on screen, it sets up a simple timer: a sequence of one part.
 export function setupAdjustTime({ bus, engine }) {
   let selectedId = null;
 
@@ -19,46 +21,68 @@ export function setupAdjustTime({ bus, engine }) {
     return { segment, isCurrent, seconds: isCurrent ? Math.ceil(leftMs / 1000) : segment.seconds, totalLeftMs };
   };
 
+  // Nothing loaded, or a simple timer that has finished
+  const canStartTimer = () => {
+    const { plan, sequence, status } = engine.snapshot();
+    return !plan.segments.length || (status === "done" && !sequence.sourceId && plan.segments.length === 1);
+  };
+
   const open = () => {
-    const title = h("p", { class: "adjust-title" });
+    const heading = h("p", { class: "adjust-title" });
+    // While typing, it keeps naming the same part even if the timer moves on
+    let titleId = null;
+    const title = h("input", {
+      type: "text", maxlength: 80, class: "adjust-title", placeholder: t("sectionTitle"), "aria-label": t("sectionTitle"),
+      oninput: () => engine.updatePart(titleId, { title: title.value }),
+      onblur: () => render(),
+    });
     const time = h("p", { class: "adjust-time" });
     const kind = h("p", { class: "hint" });
     const ends = h("p", { class: "hint" });
-    const change = (seconds) => engine.adjust(seconds, getTarget()?.segment.id);
+    const change = (seconds) => {
+      if (!canStartTimer()) engine.adjust(seconds, getTarget()?.segment.id);
+      else if (seconds > 0) engine.load({ name: t("simpleTimer"), parts: [{ title: t("simpleTimer"), seconds }] });
+    };
 
     const step = (seconds) => h("button", {
       class: "button", type: "button", "data-step": seconds, onclick: () => change(seconds),
     }, `${seconds < 0 ? "−" : "+"}${formatDuration(Math.abs(seconds))}`);
     const steps = [...STEPS.map((s) => step(-s)), ...STEPS.map((s) => step(s))];
 
-    const field = (label, max) =>
-      h("input", { type: "number", inputmode: "numeric", min: 0, max, placeholder: "0", "aria-label": label, oninput: () => render() });
-    const minutes = field(t("minutes"), 600);
-    const seconds = field(t("seconds"), 59);
-    const typed = () => Math.round(Number(minutes.value) * 60 + Number(seconds.value));
+    const typed = timeField({ label: t("setTo"), onInput: () => render() });
     const apply = h("button", { class: "button button-primary", type: "submit" }, t("apply"));
     const exact = h("form", {
       class: "adjust-exact",
       onsubmit: (event) => {
         event.preventDefault();
         const target = getTarget();
-        const wanted = typed();
-        if (!target || !(wanted > 0)) return;
-        minutes.value = seconds.value = "";
-        change(wanted - target.seconds);
+        const wanted = typed.get();
+        if (!(target || canStartTimer()) || !wanted) return;
+        typed.show(0);
+        change(wanted - (target?.seconds ?? 0));
         render();
       },
-    }, h("span", {}, t("setTo")), minutes, ":", seconds, apply);
+    }, h("span", {}, t("setTo")), typed.el, apply);
 
     const render = () => {
       const target = getTarget();
-      title.textContent = !target ? t("nothingToAdjust")
-        : target.segment.kind === "gap" ? t("transition") : target.segment.title || t("untitled");
-      time.textContent = target ? formatDuration(target.seconds) : "";
+      const isNew = !target && canStartTimer();
+      const isSection = target?.segment.kind === "part";
+      title.hidden = !isSection;
+      heading.hidden = isSection;
+      heading.textContent = t(target ? "transition" : isNew ? "simpleTimer" : "nothingToAdjust");
+      if (isSection && document.activeElement !== title) {
+        titleId = target.segment.id;
+        title.value = target.segment.title;
+      }
+      time.textContent = target || isNew ? formatDuration(target?.seconds ?? 0) : "";
       kind.textContent = target ? t(target.isCurrent && engine.isActive ? "timeLeft" : "length") : "";
       ends.textContent = target ? `${t("ends")} ${formatClock(Date.now() + target.totalLeftMs)}` : "";
-      for (const button of steps) button.disabled = !target || !engine.canAdjust(Number(button.dataset.step), target.segment.id);
-      apply.disabled = !target || !(typed() > 0);
+      for (const button of steps) {
+        const seconds = Number(button.dataset.step);
+        button.disabled = isNew ? seconds < 0 : !target || !engine.canAdjust(seconds, target.segment.id);
+      }
+      apply.disabled = !(target || isNew) || !typed.get();
     };
 
     const stop = [bus.on("change", render), bus.on("tick", render)];
@@ -66,7 +90,7 @@ export function setupAdjustTime({ bus, engine }) {
       title: t("adjustTime"),
       className: "dialog-small",
       onClose: () => stop.forEach((off) => off()),
-      body: h("div", { class: "adjust" }, title, h("div", {}, time, kind), h("div", { class: "adjust-steps" }, steps), exact, ends),
+      body: h("div", { class: "adjust" }, title, heading, h("div", {}, time, kind), h("div", { class: "adjust-steps" }, steps), exact, ends),
     });
     render();
   };
@@ -77,5 +101,5 @@ export function setupAdjustTime({ bus, engine }) {
   slot("adjust").append(button);
 
   bus.on("segment:select", (id) => (selectedId = id));
-  bus.on("change", () => (button.disabled = !getTarget()));
+  bus.on("change", () => (button.disabled = !getTarget() && !canStartTimer()));
 }

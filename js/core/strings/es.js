@@ -10,14 +10,14 @@ export default {
   nextUp: "Sigue: {title}", lastPart: "Última parte", auto: "auto",
   now: "Ahora", left: "Queda", ends: "Termina",
   onTime: "a tiempo", late: "{min} min tarde", early: "{min} min antes",
-  adjustTime: "Agregar o quitar tiempo", nothingToAdjust: "No hay un tiempo que ajustar",
+  simpleTimer: "Temporizador", adjustTime: "Agregar o quitar tiempo", nothingToAdjust: "No hay un tiempo que ajustar",
   clear: "Limpiar", clearSequence: "Quitar la secuencia de la pantalla", confirmClear: "Hay un tiempo en marcha. ¿Quitar la secuencia de la pantalla?",
   setTo: "Poner en", apply: "Aplicar", timeLeft: "Tiempo restante", length: "Duración",
 
   // Menu
   presets: "Secuencias guardadas", newSequence: "Nueva secuencia", noPresets: "Toca + para crear una secuencia.",
   replaceActive: "Hay un tiempo en marcha. Cargar otra secuencia lo detendrá.",
-  settings: "Ajustes", language: "Idioma / Language",
+  language: "Idioma de la app",
   version: "Versión {version}", createdBy: "Creado por {name}",
 
   // Sequence editor
@@ -26,9 +26,9 @@ export default {
   deleteSequence: "Eliminar secuencia", confirmDelete: "¿Eliminar «{name}»? No se puede deshacer.",
   confirmDiscard: "Hay cambios sin guardar.", discard: "Descartar",
   sections: "Secciones", addSection: "Agregar sección", sectionTitle: "Título de la sección", color: "Color",
-  addedTime: "Tiempo agregado", autoHint: "Auto: usa el tiempo que sobra, repartido por igual",
+  addedTime: "Tiempo agregado", autoHint: "Auto: se ajusta solo para llegar al tiempo máximo",
   dragHint: "Arrastra para mover",
-  totalOf: "{total} de {limit}", overLimit: "Se pasa del tiempo máximo", autoFill: "Repartir {time} que sobran",
+  totalOf: "{total} de {limit}", overLimit: "Se pasa del tiempo máximo", autoFill: "Rellenar",
   needTime: "Pon un tiempo mayor que 0.", needSections: "Agrega al menos una sección.",
   color_gray: "Gris", color_teal: "Turquesa", color_gold: "Dorado", color_red: "Rojo",
   color_blue: "Azul", color_green: "Verde", color_purple: "Morado", color_pink: "Rosa",

@@ -9,7 +9,7 @@ const AUTHOR = "Omar Rivas";
 // Features add their own block with app.menuSections.push({ order, render, onClose })
 // and open the panel with app.panel.open(...), which takes what openDialog takes.
 export function setupMenu(app) {
-  const { bus, menuSections } = app;
+  const { bus, menuSections, menuFooter } = app;
   let menu = null;
   let panel = null; // { guard, close }
 
@@ -50,8 +50,10 @@ export function setupMenu(app) {
         menuSections.forEach((section) => section.onClose?.());
       },
       body: [...menuSections].sort((a, b) => a.order - b.order).map((section) => section.render(() => menu?.dismiss())),
-      footer: h("p", { class: "menu-credits" },
-        t("version", { version: VERSION }), h("br"), t("createdBy", { name: AUTHOR })),
+      footer: [
+        h("p", { class: "menu-credits" }, t("version", { version: VERSION }), h("br"), t("createdBy", { name: AUTHOR })),
+        menuFooter.map((render) => render()),
+      ],
     });
     menu.el.addEventListener("click", (event) => {
       if (event.target === menu?.el) menu.dismiss();

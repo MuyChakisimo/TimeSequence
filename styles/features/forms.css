@@ -18,5 +18,8 @@
   font-size: 1rem; /* 16px stops iOS from zooming in */
 }
 
+.time-field { display: flex; align-items: center; gap: 4px; }
+.time-field input { width: 50px; padding-inline: 4px; text-align: center; font-variant-numeric: tabular-nums; }
+
 .file-button { display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; }
 .file-button:focus-within { outline: 3px solid #b794f0; outline-offset: 2px; }

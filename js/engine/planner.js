@@ -1,41 +1,46 @@
-// Turns a sequence into the exact list of countdowns to run: "auto" parts get
-// an even share of whatever time is left before the max time.
+// Turns a sequence into the exact list of countdowns to run. "auto" parts stretch
+// or shrink together so everything adds up to the max time, each in proportion to
+// its own length: a 5 minute song moves five times as much as a 1 minute transition.
 //
 // `frozen` holds the seconds of segments that already started, so editing a
 // later part never rewrites the past.
 
 import { createPart } from "./sequence.js";
 
-export const MIN_AUTO_SECTION = 120; // an automatic section (a song) never shrinks below this
-const AUTO_WITHOUT_LIMIT = { section: 300, transition: 60 };
+const MIN_AUTO_SECTION = 120;
+const USUAL = { section: 300, transition: 60 }; // for auto parts without a length yet
 
-// Gives each part an even share; spare seconds go one each to the first ones.
-function share(parts, seconds, times) {
-  parts.forEach((part, i) => {
-    times.set(part.id, Math.floor(seconds / parts.length) + (i < seconds % parts.length ? 1 : 0));
-  });
+const usualLength = (part) => part.seconds || (part.transition ? USUAL.transition : USUAL.section);
+// Sections keep at least half their length, or 2 minutes. Transitions may vanish.
+const shortest = (part) => (part.transition ? 0 : Math.min(MIN_AUTO_SECTION, Math.floor(usualLength(part) / 2)));
+
+// Splits `seconds` between the parts, in proportion and without losing a second.
+function split(parts, seconds) {
+  const whole = parts.reduce((total, part) => total + usualLength(part), 0);
+  const shares = parts.map((part) => Math.floor((seconds * usualLength(part)) / whole));
+  const lost = seconds - shares.reduce((total, share) => total + share, 0);
+  return shares.map((share, i) => share + (i < lost ? 1 : 0));
+}
+
+function shareOut(parts, seconds, times) {
+  let open = parts;
+  while (open.length) {
+    const shares = split(open, Math.max(0, seconds));
+    const tooShort = open.filter((part, i) => shares[i] < shortest(part));
+    if (!tooShort.length) return open.forEach((part, i) => times.set(part.id, shares[i]));
+    for (const part of tooShort) {
+      times.set(part.id, shortest(part));
+      seconds -= shortest(part);
+    }
+    open = open.filter((part) => !tooShort.includes(part));
+  }
 }
 
 export function buildPlan({ parts, limitSec = 0 }, frozen = {}) {
   const times = new Map(parts.map((part) => [part.id, frozen[part.id] ?? part.seconds]));
   const open = parts.filter((part) => part.auto && !(part.id in frozen));
-  const sections = open.filter((part) => !part.transition);
-  const transitions = open.filter((part) => part.transition);
-
-  open.forEach((part) => times.set(part.id, 0));
-  if (!limitSec) {
-    sections.forEach((part) => times.set(part.id, AUTO_WITHOUT_LIMIT.section));
-    transitions.forEach((part) => times.set(part.id, AUTO_WITHOUT_LIMIT.transition));
-  } else if (open.length) {
-    const spare = Math.max(0, limitSec - sum(times));
-    if (!sections.length || spare / open.length >= MIN_AUTO_SECTION) {
-      share(open, spare, times);
-    } else {
-      const forSections = Math.max(MIN_AUTO_SECTION * sections.length, transitions.length ? 0 : spare);
-      share(sections, forSections, times);
-      share(transitions, Math.max(0, spare - forSections), times);
-    }
-  }
+  open.forEach((part) => times.set(part.id, limitSec ? 0 : usualLength(part)));
+  if (limitSec) shareOut(open, limitSec - sum(times), times);
 
   const total = sum(times);
   return {
