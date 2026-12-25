@@ -19,7 +19,7 @@ function oldTimes({ parts, limitSec }) {
 
 // Before 3.3 a section could be "auto": its time was whatever was left. Now songs
 // keep the time they had, and other automatic sections adjust while running.
-export function setRoles(saved) {
+function setRoles(saved) {
   const { old, times } = oldTimes(saved);
   const isMeeting = old.some(isSong);
   return {

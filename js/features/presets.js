@@ -1,4 +1,4 @@
-import { h, icon } from "../core/dom.js";
+import { h, iconButton } from "../core/dom.js";
 import { confirmDialog } from "../core/dialog.js";
 import { t } from "../core/i18n.js";
 import { scrollText } from "../core/scroll_text.js";
@@ -17,8 +17,7 @@ export function setupPresets({ bus, engine, presets, menuSections }) {
   const row = (preset, index, closeMenu) => {
     const plan = buildPlan(preset);
     const name = preset.name || t("untitled");
-    const button = (iconName, label, onclick) =>
-      h("button", { class: "icon-button", type: "button", "aria-label": `${label}: ${name}`, title: label, onclick }, icon(iconName));
+    const button = (iconName, label, onclick) => iconButton(iconName, label, onclick, { "aria-label": `${label}: ${name}` });
     return h("li", { class: `preset-row ${engine.sequence.sourceId === preset.id ? "is-loaded" : ""}` },
       h("span", { class: "preset-number" }, String(index + 1)),
       scrollText("preset-name", name),
@@ -42,10 +41,7 @@ export function setupPresets({ bus, engine, presets, menuSections }) {
         empty.hidden = presets.all().length > 0;
       };
       redraw();
-      const add = h("button", {
-        class: "icon-button", type: "button", "aria-label": t("newSequence"), title: t("newSequence"),
-        onclick: () => bus.emit("preset:edit", null),
-      }, icon("plus"));
+      const add = iconButton("plus", t("newSequence"), () => bus.emit("preset:edit", null));
       return menuSection(t("presets"), { action: add, children: [list, empty] });
     },
   });

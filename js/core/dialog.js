@@ -1,4 +1,4 @@
-import { h, icon } from "./dom.js";
+import { h, iconButton } from "./dom.js";
 import { t } from "./i18n.js";
 
 // The common look of windows and panels: heading with X, body and footer.
@@ -6,7 +6,7 @@ export const frame = ({ title, body, footer, onDismiss }) =>
   h("div", { class: "frame" },
     title && h("header", { class: "dialog-header" },
       h("h2", {}, title),
-      h("button", { class: "icon-button", type: "button", "aria-label": t("close"), onclick: onDismiss }, icon("close"))),
+      iconButton("close", t("close"), onDismiss)),
     h("div", { class: "dialog-body" }, body),
     footer && h("footer", { class: "dialog-footer" }, footer));
 
@@ -46,7 +46,7 @@ export function confirmDialog(message, actionLabel, { title, cancelLabel = t("ca
     let answer = false;
     const dialog = openDialog({
       label: title ?? t("confirmTitle"),
-      className: "dialog-small",
+      className: "dialog-question",
       onClose: () => resolve(answer),
       body: [title && h("h2", {}, title), h("p", {}, message)],
       footer: [

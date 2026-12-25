@@ -1,4 +1,4 @@
-import { h, icon } from "../core/dom.js";
+import { h, icon, iconButton } from "../core/dom.js";
 import { confirmDialog } from "../core/dialog.js";
 import { language, t } from "../core/i18n.js";
 import { scrollText } from "../core/scroll_text.js";
@@ -36,8 +36,7 @@ export function setupReports(app) {
   const row = (report) => {
     const name = report.name || t("untitled");
     const date = new Date(report.startedAt).toLocaleDateString(language, { day: "numeric", month: "short", year: "numeric" });
-    const button = (iconName, label, onclick) =>
-      h("button", { class: "icon-button", type: "button", "aria-label": `${label}: ${name}, ${date}`, title: label, onclick }, icon(iconName));
+    const button = (iconName, label, onclick) => iconButton(iconName, label, onclick, { "aria-label": `${label}: ${name}, ${date}` });
     return h("li", { class: "preset-row report-row" },
       scrollText("preset-name", name),
       h("span", { class: "preset-time" }, date),

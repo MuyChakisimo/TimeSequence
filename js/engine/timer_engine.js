@@ -36,6 +36,7 @@ const freshRun = () => ({
   startedAt: 0,
   endedAt: 0,
   since: 0, // when the time now being counted began; 0 while paused
+  pausedAt: 0,
   planned: {}, // seconds of each part when the sequence started
   used: {}, // id (or "extra") -> ms
 });
@@ -56,11 +57,11 @@ export class TimerEngine {
 
   start() {
     this.#catchUp();
-    // Left running since an earlier day: begin fresh instead of counting on.
-    const { status, endsAt } = this.run;
-    const stale = status === "running" && this.now() - endsAt > STALE_AFTER_MS;
-    if (stale) {
-      this.#abandon(Math.max(endsAt, this.run.since)); // nobody knows when it really ended
+    // Left running or paused since an earlier day: begin fresh instead of counting on.
+    const { status, endsAt, since, pausedAt } = this.run;
+    const lastSeen = status === "paused" ? pausedAt || this.now() : Math.max(endsAt, since);
+    if (this.isActive && this.now() - lastSeen > STALE_AFTER_MS) {
+      this.#abandon(lastSeen); // nobody knows when it really ended
       this.restart();
     }
     else this.#commit();
@@ -148,6 +149,7 @@ export class TimerEngine {
       if (run.status === "running") {
         this.#record(this.now());
         run.since = 0;
+        run.pausedAt = this.now();
         run.leftMs = run.endsAt - this.now();
         run.status = "paused";
       }
@@ -194,7 +196,10 @@ export class TimerEngine {
       const { leftMs, durationMs } = this.snapshot();
       const justBegan = run.phase === "part" && run.status !== "done" && durationMs - leftMs < RESTART_GRACE_MS;
       const target = plan.segments[justBegan ? Math.max(0, index - 1) : index];
-      if (run.status === "done") run.status = "paused";
+      if (run.status === "done") {
+        run.status = "paused";
+        run.pausedAt = this.now();
+      }
       run.phase = "part";
       run.currentId = target.id;
       const { parts } = this.sequence;
@@ -208,7 +213,7 @@ export class TimerEngine {
 
   // This very moment, to stop at it later (after asking).
   bookmark() {
-    this.#catchUp();
+    if (this.#catchUp()) this.#commit(); // it may have ended this very instant
     return { at: this.now(), run: structuredClone(this.run) };
   }
 
@@ -316,7 +321,11 @@ export class TimerEngine {
   // `from` on share what is left until dueAt at time `at`.
   #replan(at = this.now(), { from = this.#position + 1, leftMs = this.#currentLeftMs(at) } = {}) {
     const { run, sequence } = this;
-    const times = run.status === "idle" ? {} : { ...run.gaps, ...run.frozen };
+    const times = {};
+    if (run.status !== "idle") {
+      for (const part of sequence.parts) if (part.auto && part.id in run.gaps) times[part.id] = run.gaps[part.id];
+      Object.assign(times, run.frozen);
+    }
     this.slack = 0;
     if (this.isActive && run.phase === "part") {
       const ahead = sequence.parts.slice(from);
@@ -475,7 +484,7 @@ export class TimerEngine {
   #catchUp() {
     let moved = false;
     while (this.run.status === "running" && this.run.phase !== "over" && !this.#waits && this.now() >= this.run.endsAt) {
-      this.#advance(this.run.endsAt);
+      this.#advance(Math.max(this.run.endsAt, this.run.since)); // no longer manual while over: it ends now
       moved = true;
     }
     return moved;

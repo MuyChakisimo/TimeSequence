@@ -23,6 +23,14 @@ export function setText(el, text) {
   if (el.textContent !== text) el.textContent = text;
 }
 
+// A mouse or finger leaves the button at once, so the space bar stays free for
+// play/pause. With the keyboard it keeps its place.
+export const dropFocus = (event) => event.detail && document.activeElement?.blur();
+
+// A button with only an icon. `label` is read aloud and shown on hover.
+export const iconButton = (name, label, onclick, { className = "", ...props } = {}) =>
+  h("button", { class: `icon-button ${className}`.trim(), type: "button", "aria-label": label, title: label, onclick, ...props }, icon(name));
+
 // An on/off switch. The label is a word or an icon.
 export function switchButton({ label, name, on, onchange }) {
   const button = h("button", { class: "switch", type: "button", role: "switch", "aria-label": name, title: name,

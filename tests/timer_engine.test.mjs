@@ -414,3 +414,47 @@ test("clearing leaves nothing on screen", () => {
   assert.equal(engine.snapshot().segment, null);
   assert.equal(engine.snapshot().status, "idle");
 });
+
+test("time added to an open transition still to come is really given, and the live part pays for it", () => {
+  const { engine, wait } = setup(talks());
+  engine.toggle(); wait(10);
+  assert.equal(time(engine, "x"), 50);
+  engine.adjust(30, "x");
+  assert.deepEqual([time(engine, "x"), time(engine, "s"), endsIn(engine)], [80, 570, 990]);
+});
+
+test("someone over whose part stops being manual ends now, and is counted once", () => {
+  const { engine, wait } = setup(talks());
+  const ended = [];
+  engine.bus.on("run:ended", (event) => ended.push(event));
+  engine.toggle(); wait(150);
+  engine.updatePart("a", { manual: false }); wait(1);
+  assert.deepEqual(at(engine), ["x", "part", "running", 49]);
+  engine.stop();
+  assert.deepEqual([ended[0].run.used.a, ended[0].run.used.x], [150_000, 1000]);
+});
+
+test("a meeting left paused until another day ends at the pause; a short pause goes on", () => {
+  for (const [hours, status] of [[1, "paused"], [24, "idle"]]) {
+    const { engine, wait, storage, clock } = setup(talks());
+    engine.toggle(); wait(60); engine.toggle();
+    clock.now += hours * 3600_000;
+    const bus = new EventBus();
+    const ended = [];
+    bus.on("run:ended", (event) => ended.push(event));
+    const again = new TimerEngine({ bus, storage, now: () => clock.now });
+    again.start();
+    assert.equal(again.snapshot().status, status);
+    if (status === "idle") assert.equal(ended[0].run.endedAt - ended[0].run.startedAt, 60_000);
+  }
+});
+
+test("stop pressed the instant the last part ends still leaves one report", () => {
+  const { engine, clock } = setup(three);
+  const ended = [];
+  engine.bus.on("run:ended", (event) => ended.push(event));
+  engine.toggle();
+  clock.now += 100_000; // no tick yet
+  engine.stop();
+  assert.deepEqual([ended.length, engine.snapshot().status], [1, "done"]);
+});

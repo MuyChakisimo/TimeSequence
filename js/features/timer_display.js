@@ -17,12 +17,20 @@ export function setupTimerDisplay({ bus }) {
     return segment.kind === "gap" ? t("transition") : segment.title || t("untitled");
   };
 
-  // Tells the styles how wide the text is; they make it as big as fits
+  // Shows the time. Usually only some digits change; when the text gets longer or
+  // shorter, the styles are told how wide it is and make it as big as fits.
   let shape = "";
-  const fit = (text) => {
+  const show = (text) => {
     const now = text.replace(/\d/g, "0");
-    if (now === shape) return;
+    if (now === shape) {
+      text.split(/(:)/).forEach((piece, i) => {
+        const node = digits.childNodes[i];
+        if (node.textContent !== piece) node.textContent = piece;
+      });
+      return;
+    }
     shape = now;
+    digits.replaceChildren(...withColons(text));
     digits.style.setProperty("--digit-count", now.split("0").length - 1);
     digits.style.setProperty("--colon-count", now.split(":").length - 1);
     digits.style.setProperty("--plus-count", now.split("+").length - 1);
@@ -36,8 +44,7 @@ export function setupTimerDisplay({ bus }) {
       : formatDuration(Math.ceil(Math.max(0, leftMs) / 1000));
 
     setText(title, heading(state));
-    if (digits.textContent !== text) digits.replaceChildren(...withColons(text));
-    fit(text);
+    show(text);
     setText(next, !segment || status === "done" || phase !== "part" ? "" : state.next ? t("nextUp", { title: state.next.title }) : t("lastPart"));
     choose.hidden = Boolean(segment);
   };

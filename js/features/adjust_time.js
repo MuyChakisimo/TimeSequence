@@ -1,4 +1,4 @@
-import { h, icon, slot, withColons } from "../core/dom.js";
+import { h, iconButton, slot, withColons } from "../core/dom.js";
 import { openDialog } from "../core/dialog.js";
 import { t } from "../core/i18n.js";
 import { formatClock, formatDuration } from "../core/time.js";
@@ -95,9 +95,7 @@ export function setupAdjustTime({ bus, engine }) {
     render();
   };
 
-  const button = h("button", {
-    class: "icon-button", type: "button", "aria-label": t("adjustTime"), title: t("adjustTime"), onclick: open,
-  }, icon("plusminus"));
+  const button = iconButton("plusminus", t("adjustTime"), open);
   slot("adjust").append(button);
 
   bus.on("segment:select", (id) => (selectedId = id));

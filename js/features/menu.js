@@ -1,4 +1,4 @@
-import { h, icon, slot } from "../core/dom.js";
+import { h, iconButton, slot } from "../core/dom.js";
 import { frame, openDialog } from "../core/dialog.js";
 import { t } from "../core/i18n.js";
 import { VERSION } from "../version.js";
@@ -60,9 +60,7 @@ export function setupMenu(app) {
     });
   };
 
-  slot("menu").append(
-    h("button", { class: "icon-button", type: "button", "aria-label": t("menu"), title: t("menu"), onclick: open }, icon("menu")),
-  );
+  slot("menu").append(iconButton("menu", t("menu"), open));
   bus.on("menu:open", open);
 }
 

@@ -12,8 +12,8 @@ const SCROLL_SPEED = 0.7; // px per ms, near an edge
 const SETTLE = { duration: 180, easing: "cubic-bezier(0.2, 0, 0, 1)" };
 
 const AXES = {
-  x: { point: "clientX", start: "left", end: "right", size: "width", scroll: "scrollLeft", move: "translateX", back: "ArrowLeft", forward: "ArrowRight" },
-  y: { point: "clientY", start: "top", end: "bottom", size: "height", scroll: "scrollTop", move: "translateY", back: "ArrowUp", forward: "ArrowDown" },
+  x: { point: "clientX", start: "left", end: "right", scroll: "scrollLeft", whole: "scrollWidth", visible: "clientWidth", move: "translateX", back: "ArrowLeft", forward: "ArrowRight" },
+  y: { point: "clientY", start: "top", end: "bottom", scroll: "scrollTop", whole: "scrollHeight", visible: "clientHeight", move: "translateY", back: "ArrowUp", forward: "ArrowDown" },
 };
 
 // arrange(id, beforeId) gives the ids in the order that dropping there would leave.
@@ -42,7 +42,7 @@ export function enableDragSort(list, { axis = "x", handle = null, findScroller =
       others: slots.filter((slot) => slot.el !== drag.el && canMove(slot.id)),
       nextId: slots[own + 1]?.id ?? null,
       top: box[ax.start], bottom: box[ax.end],
-      maxScroll: Math.max(0, scroller[ax.size === "width" ? "scrollWidth" : "scrollHeight"] - scroller[ax.size === "width" ? "clientWidth" : "clientHeight"]),
+      maxScroll: Math.max(0, scroller[ax.whole] - scroller[ax.visible]),
     });
     list.classList.add("is-sorting");
     drag.el.classList.add("is-dragging");

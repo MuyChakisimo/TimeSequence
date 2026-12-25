@@ -1,4 +1,4 @@
-import { h, icon, switchButton } from "../core/dom.js";
+import { h, icon, iconButton, switchButton } from "../core/dom.js";
 import { confirmDialog } from "../core/dialog.js";
 import { enableDragSort } from "../core/drag_sort.js";
 import { t } from "../core/i18n.js";
@@ -73,19 +73,15 @@ function openEditor(panel, preset, { onSave, onDelete }) {
     "aria-label": `${t("move")}: ${part.transition ? t("transition") : part.title || t("untitled")}`,
   }, icon("grip"));
 
-  const removeButton = (part) => h("button", {
-    class: "icon-button icon-small remove", type: "button", title: t("delete"),
-    "aria-label": `${t("delete")}: ${part.transition ? t("transition") : part.title || t("untitled")}`,
-    onclick: () => {
-      const at = draft.parts.indexOf(part);
-      draft.parts.splice(at, 1);
-      // Don't leave two transitions together, or one at either end
-      const [before, after] = [draft.parts[at - 1], draft.parts[at]];
-      if (!part.transition && before?.transition && (!after || after.transition)) draft.parts.splice(at - 1, 1);
-      else if (!part.transition && after?.transition && !before) draft.parts.splice(at, 1);
-      draw();
-    },
-  }, icon("close"));
+  const removeButton = (part) => iconButton("close", t("delete"), () => {
+    const at = draft.parts.indexOf(part);
+    draft.parts.splice(at, 1);
+    // Don't leave two transitions together, or one at either end
+    const [before, after] = [draft.parts[at - 1], draft.parts[at]];
+    if (!part.transition && before?.transition && (!after || after.transition)) draft.parts.splice(at - 1, 1);
+    else if (!part.transition && after?.transition && !before) draft.parts.splice(at, 1);
+    draw();
+  }, { className: "icon-small remove", "aria-label": `${t("delete")}: ${part.transition ? t("transition") : part.title || t("untitled")}` });
 
   const transitionRow = (part) => {
     const label = h("span", { class: "transition-label" });
@@ -209,14 +205,11 @@ function openEditor(panel, preset, { onSave, onDelete }) {
     keepGoing.setAttribute("aria-checked", String(on));
   } });
 
-  const deleteButton = preset?.id && h("button", {
-    class: "icon-button delete-button", type: "button", "aria-label": t("deleteSequence"), title: t("deleteSequence"),
-    onclick: async () => {
-      if (!(await confirmDialog(t("confirmDelete", { name: preset.name || t("untitled") }), t("delete")))) return;
-      onDelete();
-      view.close();
-    },
-  }, icon("trash"));
+  const deleteButton = preset?.id && iconButton("trash", t("deleteSequence"), async () => {
+    if (!(await confirmDialog(t("confirmDelete", { name: preset.name || t("untitled") }), t("delete")))) return;
+    onDelete();
+    view.close();
+  }, { className: "delete-button" });
 
   /* ---------- panel ---------- */
 
@@ -250,7 +243,7 @@ function openEditor(panel, preset, { onSave, onDelete }) {
         h("h3", {}, t("sections")),
         summary,
         fillButton,
-        h("button", { class: "icon-button", type: "button", "aria-label": t("addSection"), title: t("addSection"), onclick: addSection }, icon("plus"))),
+        iconButton("plus", t("addSection"), addSection)),
       list,
     ],
     footer: [error, h("button", { class: "button button-primary", type: "button", onclick: save }, t("save"))],

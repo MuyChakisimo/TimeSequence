@@ -1,4 +1,4 @@
-import { h, icon, setText, slot } from "../core/dom.js";
+import { dropFocus, h, icon, setText, slot } from "../core/dom.js";
 import { confirmDialog } from "../core/dialog.js";
 import { t } from "../core/i18n.js";
 import { formatDuration } from "../core/time.js";
@@ -50,6 +50,7 @@ export function setupSequenceStrip({ bus, engine }) {
   };
 
   track.addEventListener("click", (event) => {
+    dropFocus(event);
     const id = event.target.closest("[data-part]")?.dataset.part;
     if (id && engine.canAdjust(0, id)) select(id === selectedId ? null : id);
   });

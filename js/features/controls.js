@@ -1,10 +1,13 @@
-import { h, icon, slot } from "../core/dom.js";
+import { dropFocus, h, icon, slot } from "../core/dom.js";
 import { confirmDialog } from "../core/dialog.js";
 import { t } from "../core/i18n.js";
 
 export function setupControls({ bus, engine }) {
   const button = (name, action, className = "") =>
-    h("button", { class: `control ${className}`, type: "button", "aria-label": t(name), title: t(name), onclick: action }, icon(name));
+    h("button", { class: `control ${className}`, type: "button", "aria-label": t(name), title: t(name), onclick: (event) => {
+      dropFocus(event);
+      action();
+    } }, icon(name));
 
   const prev = button("prev", () => engine.prev());
   const play = button("play", () => engine.toggle(), "control-main");
