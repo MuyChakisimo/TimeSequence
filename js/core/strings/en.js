@@ -12,7 +12,7 @@ export default {
   onTime: "on time", late: "{min} min late", early: "{min} min early",
   simpleTimer: "Timer", adjustTime: "Add or remove time", nothingToAdjust: "There is no time to adjust",
   clear: "Clear", clearSequence: "Clear the sequence from the screen",
-  stop: "Stop", confirmStop: "End the meeting?",
+  stop: "Stop", confirmStop: "End the sequence?",
   confirmClear: "Stop the timer and clear the sequence?",
   setTo: "Set to", apply: "Apply", timeLeft: "Time left", length: "Length",
 
@@ -28,7 +28,7 @@ export default {
   deleteSequence: "Delete sequence", confirmDelete: "Delete “{name}”? This can't be undone.",
   confirmDiscard: "You have unsaved changes.", discard: "Discard",
   sections: "Sections", addSection: "Add section", sectionTitle: "Section title", color: "Color",
-  addedTime: "Added timer", autoHint: "Auto: gains or loses time during the meeting so it ends on time.",
+  addedTime: "Added timer", autoHint: "Auto: gains or loses time while running so it ends on time.",
   manualHint: "Manual: at 0 it keeps counting (+0:01) until you press Next.", lockHint: "Lock: this time does not adjust itself",
   dragHint: "Drag to move",
   totalOf: "{total} of {limit}", overLimit: "Over the max time", autoFill: "Auto-fill",

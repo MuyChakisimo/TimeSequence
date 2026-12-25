@@ -256,10 +256,12 @@ test("pausing the live part itself takes the time from it", () => {
   assert.deepEqual([...at(engine), endsIn(engine)], ["s", "part", "running", 440, 490]);
 });
 
-test("live parts stop at half their time; then the end moves", () => {
+test("live parts can give all their time; then the end moves", () => {
   const { engine, wait } = setup(talks());
   engine.toggle(); wait(100 + 400);
-  assert.deepEqual([time(engine, "s"), endsIn(engine)], [300, 600]);
+  assert.deepEqual([time(engine, "s"), endsIn(engine)], [200, 500]);
+  wait(300);
+  assert.deepEqual([time(engine, "s"), endsIn(engine)], [0, 300]);
 });
 
 test("without live parts, running late only moves the end", () => {
@@ -286,15 +288,15 @@ test("a live part given time by hand while running moves the end and goes on adj
   assert.equal(time(engine, "s"), 480);
 });
 
-test("+/- on one of two live parts, or on one already at its half, changes it by that much", () => {
+test("+/- on one of two live parts, or on one with no time left, changes it by that much", () => {
   const two = setup(talks({ b: { live: true } }));
   two.engine.toggle(); two.wait(180);
   two.engine.adjust(60, "s");
   assert.ok(Math.abs(time(two.engine, "s") - 600) <= 1 && Math.abs(time(two.engine, "b") - 180) <= 1);
   const late = setup(talks());
-  late.engine.toggle(); late.wait(500);
+  late.engine.toggle(); late.wait(900);
   late.engine.adjust(60, "s");
-  assert.equal(time(late.engine, "s"), 360);
+  assert.equal(time(late.engine, "s"), 60);
 });
 
 test("+/- also works on someone who is over", () => {
@@ -473,4 +475,15 @@ test("stop pressed the instant the last part ends still leaves one report", () =
   clock.now += 100_000; // no tick yet
   engine.stop();
   assert.deepEqual([ended.length, engine.snapshot().status], [1, "done"]);
+});
+
+test("a live part with no time left is passed, and going back to it gives it its own time", () => {
+  const { engine, wait } = setup({ parts: [
+    { id: "a", title: "Push-ups", seconds: 40, manual: true }, { id: "r", title: "Rest", seconds: 20, live: true }, { id: "b", title: "Squats", seconds: 40, manual: true },
+  ] });
+  engine.toggle(); wait(70);
+  engine.next();
+  assert.deepEqual(at(engine), ["b", "part", "running", 40]);
+  engine.prev(); wait(5);
+  assert.deepEqual(at(engine), ["r", "part", "running", 15]);
 });

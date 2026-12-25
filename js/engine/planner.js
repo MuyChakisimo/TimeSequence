@@ -23,27 +23,25 @@ function split(parts, seconds) {
   return shares.map((share, i) => share + (i < lost ? 1 : 0));
 }
 
-function shareOut(parts, seconds, times, floor = shortest) {
+function shareOut(parts, seconds, times) {
   let open = parts;
   while (open.length) {
     const shares = split(open, Math.max(0, seconds));
-    const tooShort = open.filter((part, i) => shares[i] < floor(part));
+    const tooShort = open.filter((part, i) => shares[i] < shortest(part));
     if (!tooShort.length) return open.forEach((part, i) => times.set(part.id, shares[i]));
     for (const part of tooShort) {
-      times.set(part.id, floor(part));
-      seconds -= floor(part);
+      times.set(part.id, shortest(part));
+      seconds -= shortest(part);
     }
     open = open.filter((part) => !tooShort.includes(part));
   }
 }
 
-// While running: splits the time that is left between the `live` sections. None
-// gets less than half of its own time. Returns id -> seconds.
-export const shortestLive = (part) => Math.ceil(part.seconds / 2);
+// While running: splits the time that is left between the `live` sections, down to
+// nothing if there is none. Returns id -> seconds.
 export function shareLive(parts, seconds) {
-  const times = new Map();
-  shareOut(parts, seconds, times, shortestLive);
-  return Object.fromEntries(times);
+  const shares = parts.length ? split(parts, Math.max(0, seconds)) : [];
+  return Object.fromEntries(parts.map((part, i) => [part.id, shares[i]]));
 }
 
 export function buildPlan({ parts, limitSec = 0 }, frozen = {}) {

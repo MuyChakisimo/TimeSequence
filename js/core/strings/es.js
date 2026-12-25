@@ -12,7 +12,7 @@ export default {
   onTime: "a tiempo", late: "{min} min tarde", early: "{min} min antes",
   simpleTimer: "Temporizador", adjustTime: "Agregar o quitar tiempo", nothingToAdjust: "No hay un tiempo que ajustar",
   clear: "Limpiar", clearSequence: "Quitar la secuencia de la pantalla",
-  stop: "Detener", confirmStop: "¿Terminar la reunión?",
+  stop: "Detener", confirmStop: "¿Terminar la secuencia?",
   confirmClear: "¿Detener el tiempo y quitar la secuencia?",
   setTo: "Poner en", apply: "Aplicar", timeLeft: "Tiempo restante", length: "Duración",
 
@@ -28,7 +28,7 @@ export default {
   deleteSequence: "Eliminar secuencia", confirmDelete: "¿Eliminar «{name}»? No se puede deshacer.",
   confirmDiscard: "Hay cambios sin guardar.", discard: "Descartar",
   sections: "Secciones", addSection: "Agregar sección", sectionTitle: "Título de la sección", color: "Color",
-  addedTime: "Tiempo agregado", autoHint: "Auto: gana o pierde tiempo durante la reunión para terminar a la hora.",
+  addedTime: "Tiempo agregado", autoHint: "Auto: gana o pierde tiempo sobre la marcha para terminar a la hora.",
   manualHint: "Manual: al llegar a 0 sigue contando (+0:01) hasta que toques Siguiente.", lockHint: "Fijar: este tiempo no se ajusta solo",
   dragHint: "Arrastra para mover",
   totalOf: "{total} de {limit}", overLimit: "Se pasa del tiempo máximo", autoFill: "Rellenar",

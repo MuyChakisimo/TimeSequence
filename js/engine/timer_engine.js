@@ -1,4 +1,4 @@
-import { buildPlan, shareLive, shortestLive } from "./planner.js";
+import { buildPlan, shareLive } from "./planner.js";
 import { neighbor, reorder, swap } from "./reorder.js";
 import { createSequence } from "./sequence.js";
 
@@ -178,8 +178,10 @@ export class TimerEngine {
       if (following) run.currentId = following.id;
     } else {
       const finished = this.snapshot().overtime && !plan.segments[index + 1];
-      if (run.phase === "part" && !finished) this.#advance(this.now());
-      else this.#finish(this.now());
+      if (run.phase === "part" && !finished) {
+        this.#advance(this.now());
+        this.#catchUp(); // past live parts with no time left
+      } else this.#finish(this.now());
     }
     this.#commit();
   }
@@ -206,7 +208,8 @@ export class TimerEngine {
       const from = parts.findIndex((part) => part.id === target.id);
       for (const part of parts.slice(from)) delete run.frozen[part.id];
       this.#replan(this.now(), { from, leftMs: 0 });
-      this.#enter(target.id, this.now());
+      // Going back to a live part that had no time left gives it its own again
+      this.#enter(target.id, this.now(), this.plan.times.get(target.id) || parts[from].seconds);
     }
     this.#commit();
   }
@@ -253,7 +256,7 @@ export class TimerEngine {
     if (this.isActive && part.live && id !== this.run.currentId) {
       // It stays automatic: the end moves with it, and its own length keeps the same
       // proportion, so it goes on giving time to whoever runs over.
-      seconds = Math.max(1, Math.round((part.seconds * seconds) / shown));
+      seconds = shown ? Math.max(1, Math.round((part.seconds * seconds) / shown)) : part.seconds;
       this.run.dueAt += (deltaSec - this.slack) * 1000;
     }
     this.updatePart(id, { seconds, auto: false });
@@ -395,7 +398,7 @@ export class TimerEngine {
     const { run } = this;
     const part = this.sequence.parts[this.#position];
     if (!part?.live || run.phase !== "part" || this.slack >= 0) return;
-    const spare = Math.min(run.frozen[part.id] - shortestLive(part), Math.floor(run.leftMs / 1000) - 1);
+    const spare = Math.floor(run.leftMs / 1000) - 1;
     const cut = Math.max(0, Math.min(-this.slack, spare));
     run.frozen[part.id] -= cut;
     run.leftMs -= cut * 1000;
@@ -451,11 +454,10 @@ export class TimerEngine {
   }
 
   // Begins a segment at time `at`, fixing its length from here on.
-  #enter(id, at) {
-    const segment = this.plan.segments.find((s) => s.id === id);
+  #enter(id, at, seconds = this.plan.times.get(id)) {
     this.run.currentId = id;
-    this.run.frozen[id] = segment.seconds;
-    this.run.leftMs = segment.seconds * 1000;
+    this.run.frozen[id] = seconds;
+    this.run.leftMs = seconds * 1000;
     this.run.endsAt = at + this.run.leftMs;
   }
 
