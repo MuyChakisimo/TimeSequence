@@ -10,7 +10,7 @@ const SECTION_COLORS = { none: "gray", tesoros: "teal", maestros: "gold", vida: 
 export function withTransitions(parts, { seconds = 1 * MIN, auto = true } = {}) {
   const usesSections = parts.some((part) => (part.section ?? "none") !== "none");
   const isAssignment = (part) =>
-    part && !part.auto && !part.transition && (!usesSections || (part.section ?? "none") !== "none");
+    part && !part.auto && !part.song && !part.transition && (!usesSections || (part.section ?? "none") !== "none");
 
   return parts.flatMap((part, i) => {
     const item = { ...part, color: part.color ?? SECTION_COLORS[part.section ?? "none"] };
@@ -19,12 +19,25 @@ export function withTransitions(parts, { seconds = 1 * MIN, auto = true } = {}) 
   });
 }
 
+const STUDY = /estudio bíblico de la congregación|congregation bible study/i;
+const SONG_TITLE = /canci[oó]n|\bsong\b/i;
+export const isSong = (part) => !part.transition && SONG_TITLE.test(part.title ?? "") && !/^\d/.test(part.title);
+
+// Songs move on by themselves. Everyone else gets to finish, and the
+// congregation study makes up for the time gained or lost.
+export const meetingRoles = (part) =>
+  part.transition || isSong(part) ? { live: false, manual: false } : { live: STUDY.test(part.title), manual: true };
+
+// The meeting parts, ready to use: { title, seconds, section } or { title, song: true }
+export const buildMeeting = (parts) =>
+  withTransitions(parts.map((part) => ({ ...part, seconds: part.song ? SONG : part.seconds, ...meetingRoles(part) })));
+
 export const createMeetingPreset = () => ({
   id: "meeting",
   name: "Reunión de entre semana",
   limitSec: MEETING_LIMIT,
-  parts: withTransitions([
-    { title: "Canción y oración", seconds: SONG, auto: true },
+  parts: buildMeeting([
+    { title: "Canción y oración", song: true },
     { title: "Palabras de introducción", seconds: 1 * MIN },
     { title: "1. Discurso", seconds: 10 * MIN, section: "tesoros" },
     { title: "2. Busquemos perlas escondidas", seconds: 10 * MIN, section: "tesoros" },
@@ -32,10 +45,10 @@ export const createMeetingPreset = () => ({
     { title: "4. Empecemos conversaciones", seconds: 3 * MIN, section: "maestros" },
     { title: "5. Hagamos revisitas", seconds: 4 * MIN, section: "maestros" },
     { title: "6. Hagamos discípulos", seconds: 5 * MIN, section: "maestros" },
-    { title: "Canción", seconds: SONG, auto: true, section: "vida" },
+    { title: "Canción", song: true, section: "vida" },
     { title: "7. Nuestra vida cristiana", seconds: 15 * MIN, section: "vida" },
     { title: "8. Estudio bíblico de la congregación", seconds: 30 * MIN, section: "vida" },
     { title: "Palabras de conclusión", seconds: 3 * MIN },
-    { title: "Canción y oración", seconds: SONG, auto: true },
+    { title: "Canción y oración", song: true },
   ]),
 });

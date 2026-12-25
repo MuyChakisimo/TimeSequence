@@ -75,8 +75,8 @@ export function setupAdjustTime({ bus, engine }) {
         titleId = target.segment.id;
         title.value = target.segment.title;
       }
-      time.replaceChildren(...withColons(target || isNew ? formatDuration(target?.seconds ?? 0) : ""));
-      kind.textContent = target ? t(target.isCurrent && engine.isActive ? "timeLeft" : "length") : "";
+      time.replaceChildren(...withColons(target || isNew ? `${target?.seconds < 0 ? "+" : ""}${formatDuration(Math.abs(target?.seconds ?? 0))}` : ""));
+      kind.textContent = target ? t(target.seconds < 0 ? "overTime" : target.isCurrent && engine.isActive ? "timeLeft" : "length") : "";
       ends.textContent = target ? `${t("ends")} ${formatClock(Date.now() + target.totalLeftMs)}` : "";
       for (const button of steps) {
         const seconds = Number(button.dataset.step);

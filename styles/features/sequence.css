@@ -1,6 +1,8 @@
 .strip-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .strip-clear { display: flex; flex: none; align-items: center; gap: 4px; min-height: 40px; padding: 0 6px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 0.875rem; }
 .strip-clear:hover { color: var(--text); }
+.strip-stop { padding: 0 12px; border: 1px solid #ff625280; color: var(--text); font-weight: 600; }
+.strip-stop .icon { color: #ff6252; }
 .strip-clear .icon { width: 1rem; height: 1rem; }
 .strip-name { overflow: hidden; color: var(--muted); font-size: 0.875rem; text-overflow: ellipsis; white-space: nowrap; }
 

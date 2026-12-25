@@ -1,4 +1,4 @@
-import { h, icon, slot } from "../core/dom.js";
+import { h, icon, setText, slot } from "../core/dom.js";
 import { confirmDialog } from "../core/dialog.js";
 import { t } from "../core/i18n.js";
 import { formatDuration } from "../core/time.js";
@@ -11,8 +11,7 @@ export function setupSequenceStrip({ bus, engine }) {
   const root = slot("sequence");
   const name = h("p", { class: "strip-name" });
   const track = h("ol", { class: "strip-track" });
-  const clear = h("button", { class: "strip-clear", type: "button", title: t("clearSequence"), "aria-label": t("clearSequence"), onclick: async () => {
-    if (engine.isActive && !(await confirmDialog(t("confirmClear"), t("clear")))) return;
+  const clear = h("button", { class: "strip-clear", type: "button", title: t("clearSequence"), "aria-label": t("clearSequence"), onclick: () => {
     engine.load({});
   } }, icon("close"), t("clear"));
   root.append(h("div", { class: "strip-heading" }, name, clear), track);
@@ -26,14 +25,19 @@ export function setupSequenceStrip({ bus, engine }) {
     onNudge: (id, direction) => engine.nudge(id, direction),
   });
 
-  const createBox = ({ id, kind, title, color, auto, seconds }) => {
-    const time = formatDuration(seconds);
+  const stop = h("button", { class: "strip-clear strip-stop", type: "button", title: t("stopSequence"), "aria-label": t("stopSequence"), onclick: async () => {
+    if (await confirmDialog(t("confirmStop"), t("stop"))) engine.stop();
+  } }, icon("stop"), t("stop"));
+  root.firstChild.append(stop);
+
+  const createBox = ({ id, kind, title, color, live }) => {
+    const time = h("span", {});
     const button = kind === "gap"
-      ? h("button", { type: "button", class: "strip-gap", "data-part": id, "aria-label": `${t("transition")} ${time}`, title: t("transition") }, time)
+      ? h("button", { type: "button", class: "strip-gap", "data-part": id, title: t("transition") }, h("span", { class: "visually-hidden" }, `${t("transition")} `), time)
       : h("button", { type: "button", class: `strip-box color-${color}`, "data-part": id, title },
           h("span", { class: "strip-title" }, title || t("untitled")),
-          h("span", { class: "strip-time" }, time, auto && h("small", {}, t("auto"))));
-    return { button, li: h("li", {}, button), state: null };
+          h("span", { class: "strip-time" }, time, live && h("small", {}, t("auto"))));
+    return { button, time, li: h("li", {}, button), state: null };
   };
 
   const select = (id) => {
@@ -73,18 +77,26 @@ export function setupSequenceStrip({ bus, engine }) {
     });
   };
 
+  // Live parts lose time second by second while someone runs over
+  bus.on("tick", ({ plan }) => {
+    for (const { id, live, seconds } of plan.segments) if (live && boxes.has(id)) setText(boxes.get(id).time, formatDuration(seconds));
+  });
+
   bus.on("change", ({ plan, index, status, phase, extraSeconds, sequence }) => {
     drag.cancel();
     root.hidden = !plan.segments.length;
     name.textContent = sequence.name || t("untitled");
+    stop.hidden = !engine.isActive;
+    clear.hidden = engine.isActive;
 
     const allDone = phase !== "part" || status === "done";
     const kept = boxes;
     boxes = new Map();
     const row = plan.segments.map((segment, i) => {
-      const key = [segment.kind, segment.title, segment.color, segment.auto, segment.seconds].join("|");
+      const key = [segment.kind, segment.title, segment.color, segment.live].join("|");
       let box = kept.get(segment.id);
       if (box?.key !== key) box = { ...createBox(segment), key };
+      setText(box.time, formatDuration(segment.seconds));
       setState(box, allDone || i < index ? "done" : i === index ? "current" : "ahead");
       boxes.set(segment.id, box);
       return box.li;

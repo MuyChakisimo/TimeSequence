@@ -25,7 +25,7 @@ Palabras de conclusión (3 mins.) | Canción 154 y oración
 test("reads parts, times, sections and songs", () => {
   const [found] = parseProgram(week("2 1- 27", 128));
   assert.equal(found.name, "21-27 de diciembre");
-  assert.deepEqual(found.parts.map((p) => [p.title, p.auto ? "auto" : p.seconds / 60, p.section ?? "none"]), [
+  assert.deepEqual(found.parts.map((p) => [p.title, p.song ? "auto" : p.seconds / 60, p.section ?? "none"]), [
     ["Canción 128 y oración", "auto", "none"],
     ["Palabras de introducción", 1, "none"],
     ["1. Un título de prueba", 10, "tesoros"],
@@ -65,7 +65,7 @@ test("reads a whole workbook, page by page", () => {
     second(109) + closing(74),
     "9-15 DE NOVIEMBRE\n7. Otra cosa (15 mins.)\n",
   ].join("\f"));
-  assert.deepEqual(found.map((week) => [week.name, ...week.parts.filter((p) => p.auto).map((p) => p.title), week.parts[2].title, week.parts.length]), [
+  assert.deepEqual(found.map((week) => [week.name, ...week.parts.filter((p) => p.song).map((p) => p.title), week.parts[2].title, week.parts.length]), [
     ["2-8 de noviembre", "Canción 1 y oración", "Canción 44", "Canción 33 y oración", "1. Uno", 11],
     ["9-15 de noviembre", "Canción 98 y oración", "Canción 10", "Canción 150 y oración", "1. Dos", 11],
     ["23-29 de noviembre", "Canción 158 y oración", "Canción 109", "Canción 74 y oración", "1. Tres", 11],

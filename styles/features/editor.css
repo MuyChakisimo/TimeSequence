@@ -75,3 +75,7 @@
   .editor-ends-field { display: flex; align-items: center; gap: 8px; width: 100%; }
   .editor-ends { min-height: 0; }
 }
+/* The narrowest phones: the times and toggles start under the grip */
+@container (max-width: 350px) {
+  .section-row .part-time { grid-column: 1 / 4; }
+}

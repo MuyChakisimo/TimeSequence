@@ -46,19 +46,27 @@ function openEditor(panel, preset, { onSave, onDelete }) {
   const error = h("p", { class: "form-error", role: "alert" });
 
   const timeControls = (part) => {
-    // Typing a time makes it fixed; the automatic ones make room for it.
+    // Typing the time of a transition locks it; the other transitions make room.
     const time = timeField({ hours: !part.transition, onInput: (seconds) => {
       part.auto = false;
       part.seconds = seconds;
       refresh();
     } });
-    const auto = switchButton({ label: t("auto"), name: t("autoHint"), on: part.auto, onchange: (on) => {
-      part.seconds = time.get();
-      part.auto = on;
+    const toggle = (key, label, name) => {
+      const button = switchButton({ label, name, on: part[key], onchange: (on) => {
+        part[key] = on;
+        button.setAttribute("aria-checked", String(on));
+      } });
+      return button;
+    };
+    const lock = part.transition && switchButton({ label: icon("lock"), name: t("lockHint"), on: !part.auto, onchange: (on) => {
+      part.seconds = on ? time.get() : 60; // unlocked, it shares evenly with the others
+      part.auto = !on;
       refresh();
     } });
-    const el = h("span", { class: "part-time" }, time.el, auto);
-    rows.set(part.id, { part, time, auto, el });
+    const el = h("span", { class: "part-time" }, time.el,
+      lock || [toggle("live", t("auto"), t("autoHint")), toggle("manual", t("manual"), t("manualHint"))]);
+    rows.set(part.id, { part, time, lock, el });
     return el;
   };
 
@@ -133,9 +141,9 @@ function openEditor(panel, preset, { onSave, onDelete }) {
   function refresh() {
     const plan = buildPlan(draft);
     error.textContent = "";
-    for (const { part, time, auto, el, label } of rows.values()) {
-      if (part.auto || !time.isFocused) time.show(plan.times.get(part.id));
-      auto.setAttribute("aria-checked", String(part.auto));
+    for (const { part, time, lock, el, label } of rows.values()) {
+      if (!time.isFocused) time.show(plan.times.get(part.id));
+      if (lock) lock.setAttribute("aria-checked", String(!part.auto));
       el.classList.toggle("is-auto", part.auto);
       if (label) label.textContent = part.auto ? t("transition") : t("addedTime");
     }
@@ -207,7 +215,7 @@ function openEditor(panel, preset, { onSave, onDelete }) {
   /* ---------- panel ---------- */
 
   const save = () => {
-    const missing = draft.parts.find((part) => !part.transition && !part.auto && !(part.seconds > 0));
+    const missing = draft.parts.find((part) => !part.transition && !(part.seconds > 0));
     if (!draft.parts.some((part) => !part.transition)) return void (error.textContent = t("needSections"));
     if (missing) {
       error.textContent = t("needTime");
@@ -237,7 +245,8 @@ function openEditor(panel, preset, { onSave, onDelete }) {
         summary,
         fillButton,
         h("button", { class: "icon-button", type: "button", "aria-label": t("addSection"), title: t("addSection"), onclick: addSection }, icon("plus"))),
-      h("p", { class: "hint" }, t("autoHint")),
+      h("p", { class: "hint" }, h("b", {}, `${t("auto")}: `), t("autoHint")),
+      h("p", { class: "hint" }, h("b", {}, `${t("manual")}: `), t("manualHint")),
       list,
     ],
     footer: [error, h("button", { class: "button button-primary", type: "button", onclick: save }, t("save"))],

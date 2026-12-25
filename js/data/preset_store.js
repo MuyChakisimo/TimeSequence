@@ -1,7 +1,7 @@
 import { createId } from "../core/id.js";
 import { createSequence } from "../engine/sequence.js";
 import { createMeetingPreset } from "./meeting.js";
-import { makeTransitionsAuto, readLegacyPresets, upgradeSequence } from "./migrate.js";
+import { readLegacyPresets, upgradeSequence } from "./migrate.js";
 
 const KEY = "templates";
 const normalize = (preset) => ({ ...createSequence(preset), id: preset.id || createId(), sourceId: "" });
@@ -11,8 +11,10 @@ export class PresetStore {
   constructor({ bus, storage }) {
     this.bus = bus;
     this.storage = storage;
-    let saved = storage.load(KEY)?.map((item) => upgradeSequence(item, storage.load("continueAtEnd", false)));
-    if (!storage.load("autoTransitions", false)) saved = saved?.map(makeTransitionsAuto);
+    const saved = storage.load(KEY)?.map((item) => upgradeSequence(item, {
+      continueAtEnd: storage.load("continueAtEnd", false),
+      transitionsAreAuto: storage.load("autoTransitions", false),
+    }));
     this.items = (saved ?? [createMeetingPreset(), ...readLegacyPresets()]).map(normalize);
     this.storage.save(KEY, this.items);
     this.storage.save("autoTransitions", true);

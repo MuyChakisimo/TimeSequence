@@ -2,7 +2,7 @@ import { h, icon } from "../core/dom.js";
 import { openDialog } from "../core/dialog.js";
 import { t } from "../core/i18n.js";
 import { formatTotal } from "../core/time.js";
-import { MEETING_LIMIT, withTransitions } from "../data/meeting.js";
+import { buildMeeting, MEETING_LIMIT } from "../data/meeting.js";
 import { buildPlan } from "../engine/planner.js";
 import { createSequence } from "../engine/sequence.js";
 import { menuSection } from "./menu.js";
@@ -14,7 +14,7 @@ export function setupProgramImport({ engine, presets, panel, menuSections }) {
   const toSequence = (week) => createSequence({
     name: week.name || t("untitled"),
     limitSec: MEETING_LIMIT,
-    parts: withTransitions(week.parts),
+    parts: buildMeeting(week.parts),
   });
 
   // The PDF reader is only loaded when it is needed

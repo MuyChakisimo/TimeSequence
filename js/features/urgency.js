@@ -7,6 +7,7 @@ export function setupUrgency({ bus }) {
   const render = (state) => {
     const level = getLevel(state);
     const flash = state.status !== "running" ? "off"
+      : state.overtime ? "slow"
       : level === "over" || (level === "danger" && state.leftMs <= 10_000) ? "fast"
       : level === "danger" ? "slow" : "off";
     if (root.dataset.level !== level) root.dataset.level = level;

@@ -14,8 +14,8 @@ export function setupProgressBar({ bus }) {
   const isOnTime = (leftMs, durationMs) =>
     animation && duration === durationMs && Math.abs(length - animation.currentTime - leftMs) < DRIFT_MS;
 
-  const render = ({ leftMs, durationMs, phase, status }) => {
-    const full = phase === "over" && status !== "done";
+  const render = ({ leftMs, durationMs, phase, status, overtime }) => {
+    const full = overtime || (phase === "over" && status !== "done");
     const share = full ? 1 : durationMs ? Math.max(0, Math.min(1, leftMs / durationMs)) : 0;
     const moving = status === "running" && !full && share > 0;
     if (moving && isOnTime(leftMs, durationMs)) return;

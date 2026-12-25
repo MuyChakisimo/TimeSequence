@@ -1,4 +1,4 @@
-import { buildPlan } from "./planner.js";
+import { buildPlan, shareLive, shortestLive } from "./planner.js";
 import { neighbor, reorder, swap } from "./reorder.js";
 import { createSequence } from "./sequence.js";
 
@@ -6,15 +6,19 @@ import { createSequence } from "./sequence.js";
 //
 // Time is stored as "when does this segment end", never as a counter, so the
 // timer stays right after the device sleeps, the tab is throttled or the page
-// reloads.
+// reloads. The same goes for the whole sequence: `dueAt` is when it should end.
+// Pauses, parts that run over, early finishes and +/- all move the parts still to
+// come away from it, and the `live` ones take up the difference.
 //
 // Emits: "change" when something other than time moved, "tick" on every
 // beat of js/core/ticker.js.
 // status: idle | running | paused | done
-// phase:  part | extra (time saved by skipping) | over (counting past the end)
+// phase:  part | extra (time saved, at the end) | over (counting past the end)
+// A `manual` part that reaches zero stays, in `overtime`, until next() or stop().
 
 const STALE_AFTER_MS = 2 * 60 * 60 * 1000;
 const RESTART_GRACE_MS = 2000;
+const MIN_EXTRA = 2; // seconds; less is only rounding
 
 const freshRun = () => ({
   status: "idle",
@@ -22,8 +26,10 @@ const freshRun = () => ({
   currentId: null,
   endsAt: 0,
   leftMs: 0,
-  frozen: {},
-  skipped: {},
+  frozen: {}, // seconds given to each part that already started
+  gaps: {}, // seconds of the automatic transitions, set when the sequence starts
+  dueAt: 0,
+  extra: 0,
 });
 
 export class TimerEngine {
@@ -33,14 +39,15 @@ export class TimerEngine {
     this.now = now;
     this.sequence = createSequence(upgrade(storage.load("sequence")) || {});
     this.run = { ...freshRun(), ...storage.load("run") };
+    if (this.isActive && !this.run.dueAt) this.#schedule(); // left running by an older version
     this.#replan();
   }
 
   start() {
     this.#catchUp();
     // Left running since an earlier day: begin fresh instead of counting on.
-    const { status, phase, endsAt } = this.run;
-    const stale = status === "running" && phase === "over" && this.now() - endsAt > STALE_AFTER_MS;
+    const { status, endsAt } = this.run;
+    const stale = status === "running" && this.now() - endsAt > STALE_AFTER_MS;
     if (stale) this.restart();
     else this.#commit();
     this.#saveSequence(); // it may have been upgraded
@@ -48,6 +55,7 @@ export class TimerEngine {
 
   tick() {
     if (this.#catchUp()) this.#commit();
+    else if (this.isActive) this.#replan(); // live parts change while someone runs over
     this.bus.emit("tick", this.snapshot());
   }
 
@@ -64,8 +72,10 @@ export class TimerEngine {
     return this.run.status === "running" || this.run.status === "paused";
   }
 
+  // Time saved that no live part can use
   get extraSeconds() {
-    return Object.values(this.run.skipped).reduce((sum, s) => sum + s, 0);
+    if (!this.isActive || this.run.phase === "over") return 0;
+    return this.run.phase === "extra" ? this.run.extra : this.slack >= MIN_EXTRA ? this.slack : 0;
   }
 
   get index() {
@@ -93,6 +103,7 @@ export class TimerEngine {
     return {
       status: run.status,
       phase: run.phase,
+      overtime: this.isActive && isPart && Boolean(segment?.manual) && leftMs <= 0,
       segment,
       index,
       next,
@@ -125,10 +136,13 @@ export class TimerEngine {
         run.status = "paused";
       }
     } else if (run.status === "paused") {
+      this.#absorb();
       run.endsAt = this.now() + run.leftMs;
       run.status = "running";
     } else {
-      if (run.status === "done") this.run = { ...freshRun(), currentId: this.plan.segments[0].id };
+      if (run.status === "done") this.run = freshRun();
+      this.#replan();
+      this.#schedule();
       this.run.status = "running";
       this.#enter(this.run.currentId, this.now());
     }
@@ -143,9 +157,8 @@ export class TimerEngine {
       const following = plan.segments[index + 1];
       if (following) run.currentId = following.id;
     } else {
-      const left = Math.max(0, Math.round(this.snapshot().leftMs / 1000));
-      if (run.phase === "part" && left > 0) run.skipped[run.currentId] = left;
-      if (run.phase === "part") this.#advance(this.now());
+      const finished = this.snapshot().overtime && !plan.segments[index + 1];
+      if (run.phase === "part" && !finished) this.#advance(this.now());
       else run.status = "done";
     }
     this.#commit();
@@ -164,9 +177,21 @@ export class TimerEngine {
       const target = plan.segments[justBegan ? Math.max(0, index - 1) : index];
       if (run.status === "done") run.status = "paused";
       run.phase = "part";
-      delete run.skipped[target.id];
+      run.currentId = target.id;
+      const { parts } = this.sequence;
+      const from = parts.findIndex((part) => part.id === target.id);
+      for (const part of parts.slice(from)) delete run.frozen[part.id];
+      this.#replan(this.now(), { from, leftMs: 0 });
       this.#enter(target.id, this.now());
     }
+    this.#commit();
+  }
+
+  // Ends the whole sequence. It stays on screen, and play begins it again.
+  stop() {
+    if (!this.isActive) return;
+    this.run.status = "done";
+    this.run.phase = "part";
     this.#commit();
   }
 
@@ -179,16 +204,19 @@ export class TimerEngine {
   // Adds or removes time on the current segment or one still to come.
   // False if it can't be done.
   canAdjust(deltaSec, id = this.run.currentId) {
-    const { segment, index, phase, status, leftMs, plan } = this.snapshot();
+    const { segment, index, phase, status, leftMs, plan, overtime } = this.snapshot();
     const at = plan.segments.findIndex((s) => s.id === id);
     if (at < 0 || phase !== "part" || status === "done" || (this.isActive && at < index)) return false;
+    if (overtime && id === segment.id) return deltaSec >= 0;
     const nowMs = id === segment.id ? leftMs : plan.segments[at].seconds * 1000;
     return nowMs + deltaSec * 1000 > 0;
   }
 
   adjust(deltaSec, id = this.run.currentId) {
     if (!this.canAdjust(deltaSec, id)) return false;
-    this.updatePart(id, { seconds: this.plan.times.get(id) + deltaSec, auto: false });
+    // A time chosen by hand for a part still to come is no longer adjusted
+    const chosen = this.isActive && id !== this.run.currentId ? { live: false } : {};
+    this.updatePart(id, { seconds: this.plan.times.get(id) + deltaSec, auto: false, ...chosen });
     return true;
   }
 
@@ -205,6 +233,8 @@ export class TimerEngine {
     const { run } = this;
     const oldIndex = this.index;
     const before = this.sequence.parts;
+    const limitBefore = this.sequence.limitSec;
+    const leftBefore = this.isActive ? this.#remainingMs() : 0;
     this.sequence = createSequence({ ...this.sequence, ...changes });
     this.#saveSequence();
 
@@ -229,6 +259,7 @@ export class TimerEngine {
       else if (this.isActive && run.phase === "part") this.#enter(fallback.id, this.now());
       else run.currentId = fallback.id;
     }
+    if (this.isActive) this.#reschedule(leftBefore, limitBefore);
     this.#commit();
   }
 
@@ -251,9 +282,77 @@ export class TimerEngine {
 
   /* ---------- internals ---------- */
 
-  #replan() {
-    this.plan = buildPlan(this.sequence, this.run.frozen);
-    if (this.run.currentId === null) this.run.currentId = this.plan.segments[0]?.id ?? null;
+  // Works out the time of every part. While active, the live parts from position
+  // `from` on share what is left until dueAt at time `at`.
+  #replan(at = this.now(), { from = this.#position + 1, leftMs = this.#currentLeftMs(at) } = {}) {
+    const { run, sequence } = this;
+    const times = run.status === "idle" ? {} : { ...run.gaps, ...run.frozen };
+    this.slack = 0;
+    if (this.isActive && run.phase === "part") {
+      const ahead = sequence.parts.slice(from);
+      const live = ahead.filter((part) => part.live);
+      const others = ahead.filter((part) => !part.live)
+        .reduce((total, part) => total + (part.auto ? (times[part.id] ?? 0) : part.seconds), 0);
+      const room = Math.round((run.dueAt - at - leftMs) / 1000) - others;
+      const shares = shareLive(live, room);
+      Object.assign(times, shares);
+      this.slack = room - Object.values(shares).reduce((total, seconds) => total + seconds, 0);
+    }
+    this.plan = buildPlan(sequence, times);
+    if (run.currentId === null) run.currentId = this.plan.segments[0]?.id ?? null;
+  }
+
+  get #position() {
+    return this.sequence.parts.findIndex((part) => part.id === this.run.currentId);
+  }
+
+  #currentLeftMs(at) {
+    const { status, endsAt, leftMs } = this.run;
+    return Math.max(0, status === "running" ? endsAt - at : leftMs);
+  }
+
+  #remainingMs() {
+    const ahead = this.plan.segments.slice(this.index + 1);
+    return this.#currentLeftMs(this.now()) + ahead.reduce((total, segment) => total + segment.seconds * 1000, 0);
+  }
+
+  // Decides when the sequence should end, going by the plan from the current part on.
+  #schedule() {
+    const { run } = this;
+    this.plan = buildPlan(this.sequence, run.frozen);
+    this.#setGaps();
+    const left = this.isActive ? this.#remainingMs()
+      : this.plan.segments.slice(Math.max(0, this.index)).reduce((total, segment) => total + segment.seconds * 1000, 0);
+    run.dueAt = this.now() + left;
+  }
+
+  #setGaps() {
+    const { times } = buildPlan(this.sequence, this.run.frozen);
+    this.run.gaps = Object.fromEntries(this.sequence.parts.filter((part) => part.auto).map((part) => [part.id, times.get(part.id)]));
+  }
+
+  // After an edit: live parts make up for it, or else the open transitions. What
+  // is left over moves the end.
+  #reschedule(leftBefore, limitBefore) {
+    const { run, sequence } = this;
+    const hasLive = sequence.parts.slice(this.#position + 1).some((part) => part.live);
+    if (hasLive) for (const part of sequence.parts) if (part.auto) run.gaps[part.id] ??= part.seconds || 60;
+    if (!hasLive) this.#setGaps();
+    this.#replan();
+    if (!hasLive) run.dueAt += this.#remainingMs() - leftBefore;
+    else if (limitBefore && sequence.limitSec) run.dueAt += (sequence.limitSec - limitBefore) * 1000;
+  }
+
+  // On resuming a live part: it gives up what the live parts after it could not.
+  #absorb() {
+    this.#replan();
+    const { run } = this;
+    const part = this.sequence.parts[this.#position];
+    if (!part?.live || run.phase !== "part" || this.slack >= 0) return;
+    const spare = Math.min(run.frozen[part.id] - shortestLive(part), Math.floor(run.leftMs / 1000) - 1);
+    const cut = Math.max(0, Math.min(-this.slack, spare));
+    run.frozen[part.id] -= cut;
+    run.leftMs -= cut * 1000;
   }
 
   #saveSequence() {
@@ -277,14 +376,16 @@ export class TimerEngine {
 
   #advance(at) {
     const { run } = this;
+    if (run.phase === "part") this.#replan(at, { leftMs: 0 });
     const following = run.phase === "part" ? this.plan.segments[this.index + 1] : null;
 
     if (following) {
       this.#enter(following.id, at);
-      this.#replan();
+      this.#replan(at);
     } else if (run.phase === "part" && this.extraSeconds > 0) {
+      run.extra = this.extraSeconds;
       run.phase = "extra";
-      run.leftMs = this.extraSeconds * 1000;
+      run.leftMs = run.extra * 1000;
       run.endsAt = at + run.leftMs;
     } else if (this.sequence.continueAtEnd) {
       run.phase = "over";
@@ -295,10 +396,15 @@ export class TimerEngine {
     }
   }
 
+  // A manual part waits for Next
+  get #waits() {
+    return this.run.phase === "part" && Boolean(this.sequence.parts[this.#position]?.manual);
+  }
+
   // Moves through every segment that has already ended. True if any did.
   #catchUp() {
     let moved = false;
-    while (this.run.status === "running" && this.run.phase !== "over" && this.now() >= this.run.endsAt) {
+    while (this.run.status === "running" && this.run.phase !== "over" && !this.#waits && this.now() >= this.run.endsAt) {
       this.#advance(this.run.endsAt);
       moved = true;
     }

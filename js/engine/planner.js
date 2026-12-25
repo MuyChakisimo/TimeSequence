@@ -1,9 +1,10 @@
 // Turns a sequence into the exact list of countdowns to run. "auto" parts stretch
 // or shrink together so everything adds up to the max time, each in proportion to
-// its own length: a 5 minute song moves five times as much as a 1 minute transition.
+// its own length. Only transitions are automatic now; js/data/migrate.js still uses
+// this for the automatic sections of older versions.
 //
-// `frozen` holds the seconds of segments that already started, so editing a
-// later part never rewrites the past.
+// `frozen` holds seconds that are already decided, so editing a later part never
+// rewrites the past.
 
 import { createPart } from "./sequence.js";
 
@@ -22,18 +23,27 @@ function split(parts, seconds) {
   return shares.map((share, i) => share + (i < lost ? 1 : 0));
 }
 
-function shareOut(parts, seconds, times) {
+function shareOut(parts, seconds, times, floor = shortest) {
   let open = parts;
   while (open.length) {
     const shares = split(open, Math.max(0, seconds));
-    const tooShort = open.filter((part, i) => shares[i] < shortest(part));
+    const tooShort = open.filter((part, i) => shares[i] < floor(part));
     if (!tooShort.length) return open.forEach((part, i) => times.set(part.id, shares[i]));
     for (const part of tooShort) {
-      times.set(part.id, shortest(part));
-      seconds -= shortest(part);
+      times.set(part.id, floor(part));
+      seconds -= floor(part);
     }
     open = open.filter((part) => !tooShort.includes(part));
   }
+}
+
+// While running: splits the time that is left between the `live` sections. None
+// gets less than half of its own time. Returns id -> seconds.
+export const shortestLive = (part) => Math.ceil(part.seconds / 2);
+export function shareLive(parts, seconds) {
+  const times = new Map();
+  shareOut(parts, seconds, times, shortestLive);
+  return Object.fromEntries(times);
 }
 
 export function buildPlan({ parts, limitSec = 0 }, frozen = {}) {
@@ -59,8 +69,8 @@ export function buildPlan({ parts, limitSec = 0 }, frozen = {}) {
 const sum = (times) => [...times.values()].reduce((total, seconds) => total + seconds, 0);
 
 // Spreads unused time between the sections: every pair of neighbors gets an
-// automatic transition. Transitions with a time set by hand are kept, unless
-// there is no other place to put the time.
+// automatic transition. Locked transitions are kept, unless there is no other
+// place to put the time.
 export function autoFill(parts) {
   const filled = [];
   parts.forEach((part, i) => {

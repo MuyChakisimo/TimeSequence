@@ -82,16 +82,16 @@ function parseWeek(text) {
   const middleSong = songs.find((song) => song !== openingSong && vidaAt >= 0 && song.index > vidaAt && song.index < (closing?.index ?? Infinity));
   const firstVida = parts.findIndex((part) => part.section === "vida");
   if (firstVida >= 0) {
-    parts.splice(firstVida, 0, { title: tidy(middleSong?.[0] ?? "Canción"), auto: true, section: "vida" });
+    parts.splice(firstVida, 0, { title: tidy(middleSong?.[0] ?? "Canción"), song: true, section: "vida" });
   }
 
   const closingSong = closing && songs.find((song) => song.index > closing.index);
   parts.unshift(
-    { title: tidy(openingSong?.[0] ?? "Canción y oración"), auto: true },
+    { title: tidy(openingSong?.[0] ?? "Canción y oración"), song: true },
     { title: tidy(intro[1]), seconds: Number(intro[2]) * 60 },
   );
   if (closing) parts.push({ title: tidy(closing[1]), seconds: Number(closing[2]) * 60 });
-  parts.push({ title: tidy(closingSong?.[0] ?? "Canción y oración"), auto: true });
+  parts.push({ title: tidy(closingSong?.[0] ?? "Canción y oración"), song: true });
 
   const week = tidy((findHeading(text.slice(0, intro.index)) ?? findHeading(text))?.[0] ?? "")
     .replace(/(\d) (?=\d)/g, "$1")

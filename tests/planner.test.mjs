@@ -1,14 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { autoFill, buildPlan } from "../js/engine/planner.js";
+import { autoFill, buildPlan, shareLive } from "../js/engine/planner.js";
 import { createSequence } from "../js/engine/sequence.js";
-import { createMeetingPreset, MEETING_LIMIT, withTransitions } from "../js/data/meeting.js";
-import { makeTransitionsAuto } from "../js/data/migrate.js";
+import { buildMeeting, createMeetingPreset, isSong, MEETING_LIMIT } from "../js/data/meeting.js";
+import { makeTransitionsAuto, upgradeSequence } from "../js/data/migrate.js";
 
 const automatic = () => createSequence(createMeetingPreset());
-const meeting = () => { // with transitions fixed at 1 minute
+const meeting = () => { // as saved before 3.2: automatic songs, transitions fixed at 1 minute
   const sequence = automatic();
-  sequence.parts.forEach((part) => part.transition && (part.auto = false));
+  sequence.parts = sequence.parts.map(({ live, manual, ...part }) => ({ ...part, auto: isSong(part) }));
   return sequence;
 };
 const autos = (plan) => plan.segments.filter((s) => s.auto).map((s) => s.seconds);
@@ -85,11 +85,11 @@ test("in the meeting, songs get 4:40 and transitions 1:00", () => {
   const plan = buildPlan(automatic());
   assert.equal(plan.total, 105 * 60);
   assert.deepEqual(gaps(plan), Array(6).fill(60));
-  assert.deepEqual(autos(plan).filter((s) => s !== 60), [280, 280, 280]);
+  assert.deepEqual(plan.segments.filter(isSong).map((s) => s.seconds), [280, 280, 280]);
 });
 
-test("a longer or shorter part is absorbed by every automatic one", () => {
-  for (const change of [5 * 60, -5 * 60]) {
+test("a longer or shorter part is absorbed by every open transition", () => {
+  for (const change of [3 * 60, -5 * 60]) {
     const sequence = automatic();
     const part = sequence.parts.find((p) => p.title.startsWith("2."));
     const before = buildPlan(sequence);
@@ -102,30 +102,75 @@ test("a longer or shorter part is absorbed by every automatic one", () => {
   }
 });
 
-test("turning auto on does not change a time by itself", () => {
+test("live and manual change nothing before the sequence runs", () => {
   const sequence = automatic();
-  const part = sequence.parts.find((p) => p.title.startsWith("2."));
-  part.auto = true;
-  assert.equal(buildPlan(sequence).times.get(part.id), 600);
+  const before = [...buildPlan(sequence).times];
+  sequence.parts.forEach((part) => Object.assign(part, part.transition ? {} : { live: true, manual: true }));
+  assert.deepEqual([...buildPlan(sequence).times], before);
+});
+
+test("a locked transition keeps its time when others change", () => {
+  const sequence = automatic();
+  const [first] = sequence.parts.filter((p) => p.transition);
+  Object.assign(first, { auto: false, seconds: 60 });
+  sequence.parts.find((p) => p.title.startsWith("2.")).seconds += 120;
+  const plan = buildPlan(sequence);
+  assert.equal(gaps(plan)[0], 60);
+  assert.deepEqual(gaps(plan).slice(1), Array(5).fill(36));
+  assert.equal(plan.total, 105 * 60);
+});
+
+test("live time is shared in proportion, and never drops below half", () => {
+  const parts = [{ id: "a", seconds: 600 }, { id: "b", seconds: 1200 }];
+  assert.deepEqual(shareLive(parts, 1500), { a: 500, b: 1000 });
+  assert.deepEqual(shareLive(parts, 1860), { a: 620, b: 1240 });
+  assert.deepEqual(shareLive(parts, 100), { a: 300, b: 600 });
+  assert.deepEqual(shareLive([], 100), {});
+});
+
+test("the meeting has the right toggles", () => {
+  const parts = automatic().parts;
+  const named = (key) => parts.filter((p) => p[key]).map((p) => p.title);
+  assert.deepEqual(named("live"), ["8. Estudio bíblico de la congregación"]);
+  assert.equal(named("manual").length, 10);
+  assert.ok(!named("manual").some((title) => title.startsWith("Canción")));
+});
+
+test("sequences saved by 3.2 keep every time and get the new toggles", () => {
+  const strip = (part) => { const { live, manual, ...rest } = part; return { ...rest, auto: part.transition || isSong(part) }; };
+  const old = { ...automatic(), parts: automatic().parts.map(strip) };
+  const plan = buildPlan({ ...old });
+  const now = createSequence(upgradeSequence(old));
+  assert.deepEqual([...buildPlan(now).times.values()], [...plan.times.values()]);
+  assert.deepEqual(now.parts.map((p) => [p.live, p.manual]), automatic().parts.map((p) => [p.live, p.manual]));
+  const again = upgradeSequence(now);
+  assert.equal(again, now);
+});
+
+test("in other sequences, automatic sections become live and nothing waits", () => {
+  const now = createSequence(upgradeSequence({ limitSec: 1000, parts: [{ id: "a", title: "A", seconds: 100 }, { id: "b", title: "B", auto: true }] }));
+  assert.deepEqual(now.parts.map((p) => [p.seconds, p.live, p.manual, p.auto]), [[100, false, false, false], [900, true, false, false]]);
 });
 
 test("older presets get automatic transitions with the same times", () => {
   const old = meeting();
   old.parts[4].seconds += 77;
-  const now = createSequence(makeTransitionsAuto(old));
+  const middle = makeTransitionsAuto(old);
+  assert.deepEqual([...buildPlan(middle).times], [...buildPlan(old).times]);
+  const now = createSequence(upgradeSequence(old, { transitionsAreAuto: false }));
   assert.deepEqual([...buildPlan(now).times], [...buildPlan(old).times]);
   assert.ok(now.parts.every((part) => !part.transition || part.auto));
 });
 
 test("an imported week fills the meeting with about a minute between parts", () => {
-  const parts = withTransitions([
-    { title: "S", auto: true }, { title: "I", seconds: 60 }, { title: "1", seconds: 600, section: "tesoros" },
+  const parts = buildMeeting([
+    { title: "Canción 1", song: true }, { title: "I", seconds: 60 }, { title: "1", seconds: 600, section: "tesoros" },
     { title: "2", seconds: 600, section: "tesoros" }, { title: "3", seconds: 240, section: "tesoros" },
-    { title: "4", seconds: 720, section: "maestros" }, { title: "S", auto: true, section: "vida" },
+    { title: "4", seconds: 720, section: "maestros" }, { title: "Canción 2", song: true, section: "vida" },
     { title: "5", seconds: 900, section: "vida" }, { title: "6", seconds: 1800, section: "vida" },
-    { title: "C", seconds: 180 }, { title: "S", auto: true },
+    { title: "C", seconds: 180 }, { title: "Canción 3", song: true },
   ]);
   const plan = buildPlan(createSequence({ limitSec: MEETING_LIMIT, parts }));
   assert.equal(plan.total, MEETING_LIMIT);
-  assert.ok(gaps(plan).every((s) => s >= 45 && s <= 80), String(gaps(plan)));
+  assert.ok(gaps(plan).every((s) => s >= 45 && s <= 90), String(gaps(plan)));
 });

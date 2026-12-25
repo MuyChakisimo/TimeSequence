@@ -14,7 +14,7 @@ centerDigits();
 lockZoom();
 
 const bus = new EventBus();
-const upgrade = (saved) => upgradeSequence(saved, storage.load("continueAtEnd", false));
+const upgrade = (saved) => upgradeSequence(saved, { continueAtEnd: storage.load("continueAtEnd", false) });
 
 // Everything a feature may use. Features talk to each other only through `bus`.
 const app = {

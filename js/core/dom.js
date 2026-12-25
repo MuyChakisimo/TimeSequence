@@ -47,13 +47,15 @@ const ICONS = {
   warning: "M12 4L2.5 20h19zM12 10v4.5M12 17.3v.2",
   // A speech bubble with Áあ
   language: "M4 3h16a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 20 18h-6.5l-3 3.5v-3.5H4a1.5 1.5 0 0 1-1.5-1.5v-12A1.5 1.5 0 0 1 4 3zM5 14l2.8-7 2.8 7M6 11.7h3.6M8 4.9l1-1M13 8.5h5.5M15.2 6.5c-.2 3 0 5.5.8 7.5M17.5 9.8c-.6 2.3-2 4.2-3.3 4.2-1.5 0-1.2-2.6 1.3-3.1 2.3-.4 3.7.6 3.5 1.9-.1.9-.8 1.4-1.7 1.6",
+  lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
+  stop: "M6 6h12v12H6z",
   close: "M6 6l12 12M18 6L6 18",
   play: "M7 4.5v15l12-7.5z",
   pause: "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z",
   next: "M5 5v14l10-7zM16.5 5H19v14h-2.5z",
   prev: "M19 5v14L9 12zM5 5h2.5v14H5z",
 };
-const FILLED = new Set(["play", "pause", "next", "prev"]);
+const FILLED = new Set(["stop", "play", "pause", "next", "prev"]);
 
 export function icon(name) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
