@@ -8,7 +8,8 @@ Meeting timer (PWA). Runs a sequence of countdowns, one after another. Plain HTM
 | `js/engine` | Timer and time planning (no screen code) |
 | `js/features` | One file per feature |
 | `js/import` | PDF reader and program parser |
-| `js/data` | Saved sequences and the meeting preset |
+| `js/export` | PDF writer and the meeting report |
+| `js/data` | Saved sequences, reports and the meeting preset |
 | `js/core` | Shared helpers and texts (`strings/es.js`, `strings/en.js`) |
 | `styles/features` | Styles by area, linked in `index.html` |
 

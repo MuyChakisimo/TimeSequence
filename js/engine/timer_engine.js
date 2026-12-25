@@ -10,8 +10,11 @@ import { createSequence } from "./sequence.js";
 // Pauses, parts that run over, early finishes and +/- all move the parts still to
 // come away from it, and the `live` ones take up the difference.
 //
+// It also keeps what really happened: `used` has the time spent on each part, without
+// pauses, for the report.
+//
 // Emits: "change" when something other than time moved, "tick" on every
-// beat of js/core/ticker.js.
+// beat of js/core/ticker.js, "run:ended" when a sequence that was running is over.
 // status: idle | running | paused | done
 // phase:  part | extra (time saved, at the end) | over (counting past the end)
 // A `manual` part that reaches zero stays, in `overtime`, until next() or stop().
@@ -30,9 +33,16 @@ const freshRun = () => ({
   gaps: {}, // seconds of the automatic transitions, set when the sequence starts
   dueAt: 0,
   extra: 0,
+  startedAt: 0,
+  endedAt: 0,
+  since: 0, // when the time now being counted began; 0 while paused
+  planned: {}, // seconds of each part when the sequence started
+  used: {}, // id (or "extra") -> ms
 });
 
 export class TimerEngine {
+  #justEnded = false;
+
   constructor({ bus, storage, now = Date.now, upgrade = (saved) => saved }) {
     this.bus = bus;
     this.storage = storage;
@@ -40,6 +50,7 @@ export class TimerEngine {
     this.sequence = createSequence(upgrade(storage.load("sequence")) || {});
     this.run = { ...freshRun(), ...storage.load("run") };
     if (this.isActive && !this.run.dueAt) this.#schedule(); // left running by an older version
+    if (this.isActive && !this.run.startedAt) this.#beginRecord();
     this.#replan();
   }
 
@@ -48,7 +59,10 @@ export class TimerEngine {
     // Left running since an earlier day: begin fresh instead of counting on.
     const { status, endsAt } = this.run;
     const stale = status === "running" && this.now() - endsAt > STALE_AFTER_MS;
-    if (stale) this.restart();
+    if (stale) {
+      this.#abandon(Math.max(endsAt, this.run.since)); // nobody knows when it really ended
+      this.restart();
+    }
     else this.#commit();
     this.#saveSequence(); // it may have been upgraded
   }
@@ -132,18 +146,22 @@ export class TimerEngine {
     if (run.status === "running") {
       this.#catchUp();
       if (run.status === "running") {
+        this.#record(this.now());
+        run.since = 0;
         run.leftMs = run.endsAt - this.now();
         run.status = "paused";
       }
     } else if (run.status === "paused") {
       this.#absorb();
       run.endsAt = this.now() + run.leftMs;
+      run.since = this.now();
       run.status = "running";
     } else {
       if (run.status === "done") this.run = freshRun();
       this.#replan();
       this.#schedule();
       this.run.status = "running";
+      this.#beginRecord();
       this.#enter(this.run.currentId, this.now());
     }
     this.#commit();
@@ -159,7 +177,7 @@ export class TimerEngine {
     } else {
       const finished = this.snapshot().overtime && !plan.segments[index + 1];
       if (run.phase === "part" && !finished) this.#advance(this.now());
-      else run.status = "done";
+      else this.#finish(this.now());
     }
     this.#commit();
   }
@@ -172,6 +190,7 @@ export class TimerEngine {
     if (run.status === "idle") {
       run.currentId = plan.segments[Math.max(0, index - 1)].id;
     } else {
+      this.#record(this.now());
       const { leftMs, durationMs } = this.snapshot();
       const justBegan = run.phase === "part" && run.status !== "done" && durationMs - leftMs < RESTART_GRACE_MS;
       const target = plan.segments[justBegan ? Math.max(0, index - 1) : index];
@@ -187,15 +206,24 @@ export class TimerEngine {
     this.#commit();
   }
 
-  // Ends the whole sequence. It stays on screen, and play begins it again.
-  stop() {
+  // This very moment, to stop at it later (after asking).
+  bookmark() {
+    this.#catchUp();
+    return { at: this.now(), run: structuredClone(this.run) };
+  }
+
+  // Ends the whole sequence, now or at a bookmark. It stays on screen, and play
+  // begins it again.
+  stop({ at, run } = this.bookmark()) {
     if (!this.isActive) return;
-    this.run.status = "done";
+    this.run = run;
+    this.#finish(at);
     this.run.phase = "part";
     this.#commit();
   }
 
   restart() {
+    this.#abandon();
     this.run = freshRun();
     this.#replan();
     this.#commit();
@@ -223,6 +251,7 @@ export class TimerEngine {
   /* ---------- editing ---------- */
 
   load(sequence) {
+    this.#abandon();
     this.sequence = createSequence(sequence);
     this.#saveSequence();
     this.restart();
@@ -231,6 +260,7 @@ export class TimerEngine {
   // Replaces the sequence but keeps the timer running where it is.
   edit(changes) {
     const { run } = this;
+    this.#record(this.now());
     const oldIndex = this.index;
     const before = this.sequence.parts;
     const limitBefore = this.sequence.limitSec;
@@ -355,6 +385,44 @@ export class TimerEngine {
     run.leftMs -= cut * 1000;
   }
 
+  #beginRecord() {
+    const { run, plan } = this;
+    run.startedAt = this.now();
+    run.since = run.status === "running" ? this.now() : 0;
+    run.planned = Object.fromEntries((plan ?? buildPlan(this.sequence)).times);
+    run.used = {};
+  }
+
+  // Adds the time since the last record to the part on screen.
+  #record(at) {
+    const { run } = this;
+    if (!run.since) return;
+    const id = run.phase === "extra" ? "extra" : run.currentId;
+    run.used[id] = (run.used[id] ?? 0) + Math.max(0, at - run.since);
+    run.since = at;
+  }
+
+  #finish(at) {
+    const { run } = this;
+    this.#record(at);
+    run.since = 0;
+    run.endedAt = at;
+    run.status = "done";
+    this.#justEnded = true;
+  }
+
+  // Cleared, replaced or forgotten while still active
+  #abandon(at = this.now()) {
+    if (!this.isActive) return;
+    this.#finish(at);
+    this.#announceEnd(true);
+  }
+
+  #announceEnd(replaced) {
+    this.#justEnded = false;
+    this.bus.emit("run:ended", { sequence: this.sequence, run: structuredClone(this.run), replaced });
+  }
+
   #saveSequence() {
     this.storage.save("sequence", this.sequence);
   }
@@ -363,6 +431,7 @@ export class TimerEngine {
     this.#replan();
     this.storage.save("run", this.run);
     this.bus.emit("change", this.snapshot());
+    if (this.#justEnded) this.#announceEnd(false);
   }
 
   // Begins a segment at time `at`, fixing its length from here on.
@@ -376,6 +445,7 @@ export class TimerEngine {
 
   #advance(at) {
     const { run } = this;
+    this.#record(at);
     if (run.phase === "part") this.#replan(at, { leftMs: 0 });
     const following = run.phase === "part" ? this.plan.segments[this.index + 1] : null;
 
@@ -392,7 +462,7 @@ export class TimerEngine {
       run.leftMs = 0;
       run.endsAt = at;
     } else {
-      run.status = "done";
+      this.#finish(at);
     }
   }
 

@@ -46,6 +46,13 @@ export default {
   importFailed: "Open the PDF, copy the program text, and paste it here.",
   programText: "Program text", readText: "Read text", noPartsFound: "No timed parts found in this text.",
 
+  // Reports
+  report: "Report", reports: "Reports", noReports: "When a sequence ends, its report is saved here.",
+  reportReady: "Report ready", reportSaved: "It is also saved in Menu > Reports.",
+  downloadPdf: "Download PDF", notNow: "Not now",
+  reportPart: "Title", reportPlanned: "Assigned", reportUsed: "Used", reportPaused: "Paused",
+  transitions: "Transitions", total: "Total",
+
   // Updates
   updateTitle: "Update available", updateReady: "A new version is ready. Your sequences are kept.",
   updateNow: "Update now", updateLater: "When I close the app",

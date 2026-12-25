@@ -1,6 +1,6 @@
 // When you change any file: raise VERSION here and in js/version.js.
 // When you add or remove a file: update FILES (tests check both).
-const VERSION = "3.3.1";
+const VERSION = "3.4.0";
 const PREFIX = "timesequence-app-";
 const CACHE = PREFIX + VERSION;
 
@@ -31,11 +31,15 @@ const FILES = [
   "./js/data/meeting.js",
   "./js/data/migrate.js",
   "./js/data/preset_store.js",
+  "./js/data/report.js",
+  "./js/data/report_store.js",
   "./js/engine/level.js",
   "./js/engine/planner.js",
   "./js/engine/reorder.js",
   "./js/engine/sequence.js",
   "./js/engine/timer_engine.js",
+  "./js/export/pdf_writer.js",
+  "./js/export/report_pdf.js",
   "./js/features/adjust_time.js",
   "./js/features/clock.js",
   "./js/features/controls.js",
@@ -46,6 +50,7 @@ const FILES = [
   "./js/features/presets.js",
   "./js/features/program_import.js",
   "./js/features/progress_bar.js",
+  "./js/features/reports.js",
   "./js/features/sequence_strip.js",
   "./js/features/timer_display.js",
   "./js/features/updates.js",

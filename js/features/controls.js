@@ -10,7 +10,8 @@ export function setupControls({ bus, engine }) {
   const play = button("play", () => engine.toggle(), "control-main");
   const next = button("next", () => engine.next());
   const stop = button("stop", async () => {
-    if (await confirmDialog(t("confirmStop"), t("stop"))) engine.stop();
+    const moment = engine.bookmark(); // the time while answering does not count
+    if (await confirmDialog(t("confirmStop"), t("stop"))) engine.stop(moment);
   }, "control-stop");
   slot("controls").append(h("div", { class: "controls" }, prev, play, next, stop));
 
