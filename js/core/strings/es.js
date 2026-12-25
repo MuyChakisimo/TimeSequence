@@ -47,7 +47,7 @@ export default {
   programText: "Texto del programa", readText: "Leer texto", noPartsFound: "No encontré partes con tiempo en este texto.",
 
   // Reports
-  report: "Informe", reports: "Informes", noReports: "Al terminar una secuencia, su informe se guarda aquí.",
+  report: "Informe", reports: "Informes", viewReports: "Ver informes", noReports: "Al terminar una secuencia, su informe se guarda aquí.",
   reportReady: "Informe PDF listo", reportSaved: "También queda guardado en Menú > Informes.",
   downloadPdf: "Descargar PDF", download: "Descargar", notNow: "Ahora no",
   reportPart: "Título", reportPlanned: "Asignado", reportUsed: "Usado", reportPaused: "En pausa",

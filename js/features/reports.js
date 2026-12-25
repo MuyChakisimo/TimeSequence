@@ -20,7 +20,8 @@ function download(report) {
 
 // Saves a report of every sequence that ends, however it ends, and offers the PDF.
 // The menu keeps the last ones, so closing the offer loses nothing.
-export function setupReports({ bus, storage, menuSections }) {
+export function setupReports(app) {
+  const { bus, storage, menuSections } = app;
   const reports = new ReportStore({ bus, storage });
 
   bus.on("run:ended", async ({ sequence, run, replaced }) => {
@@ -34,7 +35,7 @@ export function setupReports({ bus, storage, menuSections }) {
 
   const row = (report) => {
     const name = report.name || t("untitled");
-    const date = new Date(report.startedAt).toLocaleDateString(language, { day: "numeric", month: "short" });
+    const date = new Date(report.startedAt).toLocaleDateString(language, { day: "numeric", month: "short", year: "numeric" });
     const button = (iconName, label, onclick) =>
       h("button", { class: "icon-button", type: "button", "aria-label": `${label}: ${name}, ${date}`, title: label, onclick }, icon(iconName));
     return h("li", { class: "preset-row report-row" },
@@ -46,22 +47,25 @@ export function setupReports({ bus, storage, menuSections }) {
       }));
   };
 
-  let redraw = null; // only while the menu is open
-  bus.on("reports:changed", () => redraw?.());
+  // The list opens in the panel beside the menu, with room for all of them.
+  const openList = async () => {
+    if (!(await app.panel.dismiss())) return; // unsaved changes in the editor
+    const list = h("ol", { class: "preset-list report-list" });
+    const empty = h("p", { class: "hint" }, t("noReports"));
+    const draw = () => {
+      list.replaceChildren(...reports.all().map(row));
+      list.hidden = !reports.all().length;
+      empty.hidden = !list.hidden;
+    };
+    draw();
+    const stopListening = bus.on("reports:changed", draw);
+    app.panel.open({ title: t("reports"), body: [list, empty], onClose: stopListening });
+  };
 
   menuSections.push({
     order: 3,
-    onClose: () => (redraw = null),
-    render() {
-      const list = h("ol", { class: "preset-list report-list" });
-      const empty = h("p", { class: "hint" }, t("noReports"));
-      redraw = () => {
-        list.replaceChildren(...reports.all().map(row));
-        list.hidden = !reports.all().length;
-        empty.hidden = !list.hidden;
-      };
-      redraw();
-      return menuSection(t("reports"), { children: [list, empty] });
-    },
+    render: () => menuSection(t("reports"), {
+      children: h("button", { class: "button file-button", type: "button", onclick: openList }, icon("report"), t("viewReports")),
+    }),
   });
 }
