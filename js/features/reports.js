@@ -29,7 +29,7 @@ export function setupReports({ bus, storage, menuSections }) {
     const report = buildReport({ sequence, run });
     reports.save(report);
     if (replaced) return;
-    if (await confirmDialog(t("reportSaved"), t("downloadPdf"), { title: t("reportReady"), cancelLabel: t("notNow") })) download(report);
+    if (await confirmDialog(t("reportSaved"), t("download"), { title: t("reportReady"), cancelLabel: t("notNow") })) download(report);
   });
 
   const row = (report) => {

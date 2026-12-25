@@ -48,12 +48,12 @@ export default {
 
   // Reports
   report: "Report", reports: "Reports", noReports: "When a sequence ends, its report is saved here.",
-  reportReady: "Report ready", reportSaved: "It is also saved in Menu > Reports.",
-  downloadPdf: "Download PDF", notNow: "Not now",
+  reportReady: "PDF report ready", reportSaved: "It is also saved in Menu > Reports.",
+  downloadPdf: "Download PDF", download: "Download", notNow: "Not now",
   reportPart: "Title", reportPlanned: "Assigned", reportUsed: "Used", reportPaused: "Paused",
   transitions: "Transitions", total: "Total",
 
   // Updates
-  updateTitle: "Update available", updateReady: "A new version is ready. Your sequences are kept.",
-  updateNow: "Update now", updateLater: "When I close the app",
+  updateTitle: "Update available", updateReady: "Install it now, or when you close the app?",
+  updateNow: "Update", updateLater: "Later",
 };

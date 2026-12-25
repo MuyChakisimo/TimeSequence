@@ -48,12 +48,12 @@ export default {
 
   // Reports
   report: "Informe", reports: "Informes", noReports: "Al terminar una secuencia, su informe se guarda aquí.",
-  reportReady: "Informe listo", reportSaved: "También queda guardado en Menú > Informes.",
-  downloadPdf: "Descargar PDF", notNow: "Ahora no",
+  reportReady: "Informe PDF listo", reportSaved: "También queda guardado en Menú > Informes.",
+  downloadPdf: "Descargar PDF", download: "Descargar", notNow: "Ahora no",
   reportPart: "Título", reportPlanned: "Asignado", reportUsed: "Usado", reportPaused: "En pausa",
   transitions: "Transiciones", total: "Total",
 
   // Updates
-  updateTitle: "Actualización disponible", updateReady: "Hay una versión nueva lista. Tus secuencias se conservan.",
-  updateNow: "Actualizar ahora", updateLater: "Al cerrar la app",
+  updateTitle: "Actualización disponible", updateReady: "¿Instalarla ahora o al cerrar la app?",
+  updateNow: "Actualizar", updateLater: "Después",
 };
