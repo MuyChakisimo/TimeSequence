@@ -17,6 +17,17 @@ export function setupTimerDisplay({ bus }) {
     return segment.kind === "gap" ? t("transition") : segment.title || t("untitled");
   };
 
+  // Tells the styles how wide the text is; they make it as big as fits
+  let shape = "";
+  const fit = (text) => {
+    const now = text.replace(/\d/g, "0");
+    if (now === shape) return;
+    shape = now;
+    digits.style.setProperty("--digit-count", now.split("0").length - 1);
+    digits.style.setProperty("--colon-count", now.split(":").length - 1);
+    digits.style.setProperty("--plus-count", now.split("+").length - 1);
+  };
+
   const render = (state) => {
     const { leftMs, phase, segment, status, overtime } = state;
     const over = overtime || (phase === "over" && status !== "done");
@@ -26,8 +37,7 @@ export function setupTimerDisplay({ bus }) {
 
     setText(title, heading(state));
     if (digits.textContent !== text) digits.replaceChildren(...withColons(text));
-    const size = text.length > 6 ? "long" : text.length > 5 ? "medium" : text.length > 4 ? "short" : "tiny";
-    if (digits.dataset.size !== size) digits.dataset.size = size;
+    fit(text);
     setText(next, !segment || status === "done" || phase !== "part" ? "" : state.next ? t("nextUp", { title: state.next.title }) : t("lastPart"));
     choose.hidden = Boolean(segment);
   };

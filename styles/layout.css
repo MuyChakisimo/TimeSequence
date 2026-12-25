@@ -9,7 +9,8 @@ body {
 
 .top-bar {
   display: grid;
-  grid-template-columns: 48px 1fr 48px;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  gap: 6px;
   align-items: center;
 }
 

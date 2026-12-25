@@ -3,7 +3,8 @@
 .control {
   display: grid;
   place-items: center;
-  width: 64px;
+  flex: 0 1 64px; /* shrinks on narrow screens */
+  min-width: 0;
   height: 52px;
   padding: 0;
   border: 0;
@@ -11,19 +12,15 @@
   background: var(--surface);
 }
 .control:hover:enabled { background: var(--raised); }
-.control-main { width: 104px; background: var(--text); color: var(--bg); }
+.control-main { flex-basis: 104px; background: var(--text); color: var(--bg); }
 .control-main:hover:enabled { background: #fff; }
+.control-stop { color: #ff6252; }
+.control-stop:disabled { color: inherit; }
 .control-main .icon { width: 1.9rem; height: 1.9rem; }
 
 @media (max-width: 420px) {
-  .controls { gap: 6px; }
-  .control { width: 56px; }
-  .control-main { width: 88px; }
-}
-@media (max-width: 350px) {
-  .controls { gap: 4px; }
-  .control { width: 48px; }
-  .control-main { width: 72px; }
+  .controls { gap: 5px; }
+  .control-main { flex-basis: 84px; }
 }
 @media (max-height: 480px) {
   .control, .top-bar .icon-button { height: 44px; }

@@ -8,8 +8,6 @@ import { autoFill, buildPlan } from "../engine/planner.js";
 import { neighbor, reorder, swap } from "../engine/reorder.js";
 import { COLORS, createPart, createSequence } from "../engine/sequence.js";
 
-const NEW_PRESET = { limitSec: 60 * 60 };
-
 // The panel beside the menu for creating or changing a saved sequence.
 // Opened with bus.emit("preset:edit", preset), or null for a new one.
 export function setupPresetEditor({ bus, engine, presets, panel }) {
@@ -31,7 +29,7 @@ export function setupPresetEditor({ bus, engine, presets, panel }) {
 }
 
 function openEditor(panel, preset, { onSave, onDelete }) {
-  const draft = createSequence(preset ?? NEW_PRESET);
+  const draft = createSequence(preset ?? {});
   const original = JSON.stringify(draft);
   const rows = new Map(); // part id -> the fields refresh() keeps up to date
 
@@ -65,7 +63,7 @@ function openEditor(panel, preset, { onSave, onDelete }) {
       refresh();
     } });
     const el = h("span", { class: "part-time" }, time.el,
-      lock || [toggle("live", t("auto"), t("autoHint")), toggle("manual", t("manual"), t("manualHint"))]);
+      lock || [toggle("live", icon("auto"), t("autoHint")), toggle("manual", icon("manual"), t("manualHint"))]);
     rows.set(part.id, { part, time, lock, el });
     return el;
   };
@@ -245,8 +243,6 @@ function openEditor(panel, preset, { onSave, onDelete }) {
         summary,
         fillButton,
         h("button", { class: "icon-button", type: "button", "aria-label": t("addSection"), title: t("addSection"), onclick: addSection }, icon("plus"))),
-      h("p", { class: "hint" }, h("b", {}, `${t("auto")}: `), t("autoHint")),
-      h("p", { class: "hint" }, h("b", {}, `${t("manual")}: `), t("manualHint")),
       list,
     ],
     footer: [error, h("button", { class: "button button-primary", type: "button", onclick: save }, t("save"))],

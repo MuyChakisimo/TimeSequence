@@ -1,4 +1,5 @@
 import { h, icon, slot } from "../core/dom.js";
+import { confirmDialog } from "../core/dialog.js";
 import { t } from "../core/i18n.js";
 
 export function setupControls({ bus, engine }) {
@@ -8,7 +9,10 @@ export function setupControls({ bus, engine }) {
   const prev = button("prev", () => engine.prev());
   const play = button("play", () => engine.toggle(), "control-main");
   const next = button("next", () => engine.next());
-  slot("controls").append(h("div", { class: "controls" }, prev, play, next));
+  const stop = button("stop", async () => {
+    if (await confirmDialog(t("confirmStop"), t("stop"))) engine.stop();
+  }, "control-stop");
+  slot("controls").append(h("div", { class: "controls" }, prev, play, next, stop));
 
   bus.on("change", ({ status, plan }) => {
     const empty = !plan.segments.length;
@@ -17,6 +21,7 @@ export function setupControls({ bus, engine }) {
     play.setAttribute("aria-label", t(name));
     play.title = t(name);
     play.disabled = prev.disabled = empty;
+    stop.disabled = !engine.isActive;
     next.disabled = empty || status === "done";
   });
 
