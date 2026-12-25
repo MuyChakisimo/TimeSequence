@@ -247,9 +247,16 @@ export class TimerEngine {
 
   adjust(deltaSec, id = this.run.currentId) {
     if (!this.canAdjust(deltaSec, id)) return false;
-    // A time chosen by hand for a part still to come is no longer adjusted
-    const chosen = this.isActive && id !== this.run.currentId ? { live: false } : {};
-    this.updatePart(id, { seconds: this.plan.times.get(id) + deltaSec, auto: false, ...chosen });
+    const shown = this.plan.times.get(id);
+    const part = this.sequence.parts.find((p) => p.id === id);
+    let seconds = shown + deltaSec;
+    if (this.isActive && part.live && id !== this.run.currentId) {
+      // It stays automatic: the end moves with it, and its own length keeps the same
+      // proportion, so it goes on giving time to whoever runs over.
+      seconds = Math.max(1, Math.round((part.seconds * seconds) / shown));
+      this.run.dueAt += (deltaSec - this.slack) * 1000;
+    }
+    this.updatePart(id, { seconds, auto: false });
     return true;
   }
 

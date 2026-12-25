@@ -1,6 +1,6 @@
 // When you change any file: raise VERSION here and in js/version.js.
 // When you add or remove a file: update FILES (tests check both).
-const VERSION = "3.5.0";
+const VERSION = "3.5.1";
 const PREFIX = "timesequence-app-";
 const CACHE = PREFIX + VERSION;
 

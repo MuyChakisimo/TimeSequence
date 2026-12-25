@@ -274,11 +274,27 @@ test("two live parts share the difference", () => {
   assert.deepEqual([time(engine, "b"), time(engine, "s")], [180, 540]);
 });
 
-test("setting a live part by hand while running keeps that time", () => {
+test("a live part given time by hand while running moves the end and goes on adjusting", () => {
   const { engine, wait } = setup(talks());
   engine.toggle(); wait(130);
-  engine.adjust(60, "s"); wait(20);
-  assert.equal(time(engine, "s"), 630);
+  const end = endsIn(engine);
+  engine.adjust(60, "s");
+  assert.deepEqual([time(engine, "s"), endsIn(engine)], [630, end + 60]);
+  wait(20);
+  assert.deepEqual([time(engine, "s"), engine.sequence.parts[3].live], [610, true]);
+  engine.adjust(-120, "s"); wait(10);
+  assert.equal(time(engine, "s"), 480);
+});
+
+test("+/- on one of two live parts, or on one already at its half, changes it by that much", () => {
+  const two = setup(talks({ b: { live: true } }));
+  two.engine.toggle(); two.wait(180);
+  two.engine.adjust(60, "s");
+  assert.ok(Math.abs(time(two.engine, "s") - 600) <= 1 && Math.abs(time(two.engine, "b") - 180) <= 1);
+  const late = setup(talks());
+  late.engine.toggle(); late.wait(500);
+  late.engine.adjust(60, "s");
+  assert.equal(time(late.engine, "s"), 360);
 });
 
 test("+/- also works on someone who is over", () => {
