@@ -26,13 +26,15 @@ export function setupSequenceStrip({ bus, engine }) {
     onNudge: (id, direction) => engine.nudge(id, direction),
   });
 
-  const createBox = ({ id, kind, title, color, live }) => {
+  const mark = (name) => h("small", {}, icon(name), h("span", { class: "visually-hidden" }, name));
+
+  const createBox = ({ id, kind, title, color, live, manual }) => {
     const time = h("span", {});
     const button = kind === "gap"
       ? h("button", { type: "button", class: "strip-gap", "data-part": id, title: t("transition") }, h("span", { class: "visually-hidden" }, `${t("transition")} `), time)
       : h("button", { type: "button", class: `strip-box color-${color}`, "data-part": id, title },
           h("span", { class: "strip-title" }, title || t("untitled")),
-          h("span", { class: "strip-time" }, time, live && h("small", {}, icon("auto"), h("span", { class: "visually-hidden" }, "auto"))));
+          h("span", { class: "strip-time" }, time, live && mark("auto"), manual && mark("manual")));
     return { button, time, li: h("li", {}, button), state: null };
   };
 
@@ -87,7 +89,7 @@ export function setupSequenceStrip({ bus, engine }) {
     const kept = boxes;
     boxes = new Map();
     const row = plan.segments.map((segment, i) => {
-      const key = [segment.kind, segment.title, segment.color, segment.live].join("|");
+      const key = [segment.kind, segment.title, segment.color, segment.live, segment.manual].join("|");
       let box = kept.get(segment.id);
       if (box?.key !== key) box = { ...createBox(segment), key };
       setText(box.time, formatDuration(segment.seconds));
