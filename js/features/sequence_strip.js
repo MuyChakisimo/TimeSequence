@@ -3,6 +3,7 @@ import { confirmDialog } from "../core/dialog.js";
 import { t } from "../core/i18n.js";
 import { formatDuration } from "../core/time.js";
 import { enableDragSort } from "../core/drag_sort.js";
+import { reorder } from "../engine/reorder.js";
 
 // The row of boxes above the timer. Boxes are kept between changes and only
 // redone when their own content changes, so the buttons respond at once.
@@ -22,6 +23,7 @@ export function setupSequenceStrip({ bus, engine }) {
 
   const drag = enableDragSort(track, {
     canMove: (id) => engine.canMove(id),
+    arrange: (id, beforeId) => reorder(engine.sequence.parts, id, beforeId).map((part) => part.id),
     onDrop: (id, beforeId) => engine.movePart(id, beforeId),
     onNudge: (id, direction) => engine.nudge(id, direction),
   });

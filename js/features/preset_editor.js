@@ -50,20 +50,20 @@ function openEditor(panel, preset, { onSave, onDelete }) {
       part.seconds = seconds;
       refresh();
     } });
-    const toggle = (key, label, name) => {
-      const button = switchButton({ label, name, on: part[key], onchange: (on) => {
-        part[key] = on;
-        button.setAttribute("aria-checked", String(on));
-      } });
-      return button;
-    };
+    // Auto or manual, never both: turning one on turns the other off
+    const switches = {};
+    const toggle = (key, other, name) => (switches[key] = switchButton({ label: icon(key === "live" ? "auto" : key), name, on: part[key], onchange: (on) => {
+      part[key] = on;
+      if (on) part[other] = false;
+      for (const each of [key, other]) switches[each].setAttribute("aria-checked", String(part[each]));
+    } }));
     const lock = part.transition && switchButton({ label: icon("lock"), name: t("lockHint"), on: !part.auto, onchange: (on) => {
       part.seconds = on ? time.get() : 60; // unlocked, it shares evenly with the others
       part.auto = !on;
       refresh();
     } });
     const el = h("span", { class: "part-time" }, time.el,
-      lock || [toggle("live", icon("auto"), t("autoHint")), toggle("manual", icon("manual"), t("manualHint"))]);
+      lock || [toggle("live", "manual", t("autoHint")), toggle("manual", "live", t("manualHint"))]);
     rows.set(part.id, { part, time, lock, el });
     return el;
   };
@@ -126,11 +126,18 @@ function openEditor(panel, preset, { onSave, onDelete }) {
       draw();
     } }, `+ ${t("transition")}`));
 
+  // Rows are kept while their part is the same, so moving one is quick
+  const kept = new Map(); // id -> { part, row }
+  const rowOf = (part) => {
+    if (kept.get(part.id)?.part !== part) kept.set(part.id, { part, row: part.transition ? transitionRow(part) : sectionRow(part) });
+    return kept.get(part.id).row;
+  };
+
   function draw() {
-    rows.clear();
+    for (const id of kept.keys()) if (!draft.parts.some((part) => part.id === id)) [kept, rows].forEach((map) => map.delete(id));
     list.replaceChildren(...draft.parts.flatMap((part, i) => {
       const next = draft.parts[i + 1];
-      const row = part.transition ? transitionRow(part) : sectionRow(part);
+      const row = rowOf(part);
       return next && !part.transition && !next.transition ? [row, insertRow(i + 1)] : [row];
     }));
     refresh();
@@ -161,6 +168,7 @@ function openEditor(panel, preset, { onSave, onDelete }) {
     handle: ".grip",
     // On small screens the whole window scrolls instead of the list
     findScroller: () => (list.scrollHeight > list.clientHeight + 1 ? list : list.parentElement),
+    arrange: (id, beforeId) => reorder(draft.parts, id, beforeId).map((part) => part.id),
     onDrop(id, beforeId) {
       draft.parts = reorder(draft.parts, id, beforeId);
       draw();

@@ -1,2 +1,2 @@
 // Keep the same as VERSION in service-worker.js
-export const VERSION = "3.4.3";
+export const VERSION = "3.4.4";

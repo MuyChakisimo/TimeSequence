@@ -26,7 +26,7 @@ export const isSong = (part) => !part.transition && SONG_TITLE.test(part.title ?
 // Songs move on by themselves. Everyone else gets to finish, and the
 // congregation study makes up for the time gained or lost.
 export const meetingRoles = (part) =>
-  part.transition || isSong(part) ? { live: false, manual: false } : { live: STUDY.test(part.title), manual: true };
+  part.transition || isSong(part) ? { live: false, manual: false } : { live: STUDY.test(part.title), manual: !STUDY.test(part.title) };
 
 // The meeting parts, ready to use: { title, seconds, section } or { title, song: true }
 export const buildMeeting = (parts) =>

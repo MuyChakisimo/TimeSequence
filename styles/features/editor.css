@@ -35,8 +35,7 @@
 .insert-row button:hover { color: var(--text); }
 
 .editor .is-dragging { background-color: var(--section, var(--raised)); }
-.editor .drop-before { box-shadow: 0 -4px 0 0 #c9adf5; }
-.editor .drop-after { box-shadow: 0 4px 0 0 #c9adf5; }
+.is-sorting .insert-row { opacity: 0; }
 .editor .form-error { flex: 1 1 200px; }
 
 /* Low screens: everything scrolls together and the total stays on top */

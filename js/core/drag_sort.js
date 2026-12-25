@@ -2,63 +2,114 @@
 //   mouse: drag right away
 //   touch: hold briefly, then drag (a swipe scrolls); with a handle, at once
 //   keyboard: Alt + arrow on a focused item, or just the arrow on a handle
+//
+// To stay smooth, everything is measured once when the drag begins. After that only
+// transforms change, once per frame (.is-sorting in styles/features/sequence.css slides the others).
 const HOLD_MS = 280;
 const MOVE_PX = 6;
 const EDGE_PX = 48;
+const SCROLL_SPEED = 0.7; // px per ms, near an edge
+const SETTLE = { duration: 180, easing: "cubic-bezier(0.2, 0, 0, 1)" };
 
 const AXES = {
   x: { point: "clientX", start: "left", end: "right", size: "width", scroll: "scrollLeft", move: "translateX", back: "ArrowLeft", forward: "ArrowRight" },
   y: { point: "clientY", start: "top", end: "bottom", size: "height", scroll: "scrollTop", move: "translateY", back: "ArrowUp", forward: "ArrowDown" },
 };
 
-export function enableDragSort(list, { axis = "x", handle = null, findScroller = () => list, canMove = () => true, onDrop, onNudge }) {
+// arrange(id, beforeId) gives the ids in the order that dropping there would leave.
+export function enableDragSort(list, { axis = "x", handle = null, findScroller = () => list, canMove = () => true, arrange, onDrop, onNudge }) {
   const ax = AXES[axis];
   let drag = null;
   let scroller = list;
 
   const items = () => [...list.querySelectorAll("[data-part]")];
-  const movable = () => items().filter((el) => canMove(el.dataset.part));
   const grabbed = (target) => (!handle || target.closest(handle)) && target.closest("[data-part]");
 
-  const clearMarks = () => list.querySelectorAll(".drop-before, .drop-after")
-    .forEach((el) => el.classList.remove("drop-before", "drop-after"));
+  const shift = (el, px) => (el.style.transform = px ? `${ax.move}(${px}px)` : "");
 
   function begin() {
     if (!canMove(drag.id)) return cancel();
-    drag.active = true;
+    const scroll = scroller[ax.scroll];
+    const slots = items().map((el) => {
+      const rect = el.getBoundingClientRect();
+      return { el, id: el.dataset.part, start: rect[ax.start] + scroll, end: rect[ax.end] + scroll, shift: 0 };
+    });
+    const own = slots.findIndex((slot) => slot.el === drag.el);
+    const box = scroller.getBoundingClientRect();
+    Object.assign(drag, {
+      active: true,
+      slots,
+      others: slots.filter((slot) => slot.el !== drag.el && canMove(slot.id)),
+      nextId: slots[own + 1]?.id ?? null,
+      top: box[ax.start], bottom: box[ax.end],
+      maxScroll: Math.max(0, scroller[ax.size === "width" ? "scrollWidth" : "scrollHeight"] - scroller[ax.size === "width" ? "clientWidth" : "clientHeight"]),
+    });
+    list.classList.add("is-sorting");
     drag.el.classList.add("is-dragging");
-    drag.timer = setInterval(() => {
-      const box = scroller.getBoundingClientRect();
-      if (drag.at < box[ax.start] + EDGE_PX) scroller[ax.scroll] -= 10;
-      else if (drag.at > box[ax.end] - EDGE_PX) scroller[ax.scroll] += 10;
-      else return;
-      update();
-    }, 16);
-    update();
+    drag.time = performance.now();
+    drag.frame = requestAnimationFrame(onFrame);
+    place();
   }
 
-  function update() {
-    const offset = drag.at - drag.from + scroller[ax.scroll] - drag.fromScroll;
-    drag.el.style.transform = `${ax.move}(${offset}px)`;
-    const others = movable().filter((el) => el !== drag.el);
-    const before = others.find((el) => {
-      const rect = el.getBoundingClientRect();
-      return drag.at < rect[ax.start] + rect[ax.size] / 2;
+  function onFrame(now) {
+    if (!drag?.active) return;
+    const elapsed = Math.min(50, Math.max(0, now - drag.time));
+    drag.time = now;
+    const way = drag.at < drag.top + EDGE_PX ? -1 : drag.at > drag.bottom - EDGE_PX ? 1 : 0;
+    if (way) {
+      const to = Math.min(drag.maxScroll, Math.max(0, scroller[ax.scroll] + way * elapsed * SCROLL_SPEED));
+      if (Math.abs(to - scroller[ax.scroll]) >= 1) scroller[ax.scroll] = to;
+    }
+    place();
+    drag.frame = requestAnimationFrame(onFrame);
+  }
+
+  // Puts the item under the pointer and makes room for it
+  function place() {
+    const scroll = scroller[ax.scroll];
+    const offset = drag.at - drag.from + scroll - drag.fromScroll;
+    if (offset === drag.offset) return;
+    drag.offset = offset;
+    shift(drag.el, offset);
+    const at = drag.at + scroll;
+    const found = drag.others.findIndex((slot) => at < (slot.start + slot.end) / 2);
+    const target = found < 0 ? drag.others.length : found;
+    const beforeId = drag.others[target]?.id ?? null;
+    if (beforeId === drag.beforeId) return;
+    drag.beforeId = beforeId;
+    makeRoom();
+  }
+
+  // Slides the others to where they would be after dropping here
+  function makeRoom() {
+    const { slots, id, beforeId } = drag;
+    let start = slots[0].start;
+    arrange(id, beforeId).map((key) => slots.find((slot) => slot.id === key)).forEach((slot, i) => {
+      if (!slot) return;
+      const px = Math.round(start - slot.start);
+      if (slot.el !== drag.el && px !== slot.shift) shift(slot.el, (slot.shift = px));
+      start += slot.end - slot.start + (i + 1 < slots.length ? slots[i + 1].start - slots[i].end : 0);
     });
-    clearMarks();
-    if (before) before.classList.add("drop-before");
-    else others.at(-1)?.classList.add("drop-after");
-    drag.beforeId = before?.dataset.part ?? null;
   }
 
   function cancel() {
     if (!drag) return;
     clearTimeout(drag.hold);
-    clearInterval(drag.timer);
+    cancelAnimationFrame(drag.frame);
+    list.classList.remove("is-sorting");
     drag.el.classList.remove("is-dragging");
-    drag.el.style.transform = "";
-    clearMarks();
+    shift(drag.el, 0);
+    drag.slots?.forEach((slot) => shift(slot.el, 0));
     drag = null;
+  }
+
+  // Runs a change of the list and glides every item from where it was seen to its new place
+  function settle(change) {
+    const seen = new Map(items().map((el) => [el.dataset.part, el.getBoundingClientRect()[ax.start]]));
+    change();
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const moves = items().map((el) => [el, seen.get(el.dataset.part) - el.getBoundingClientRect()[ax.start]]);
+    for (const [el, px] of moves) if (Math.abs(px) >= 1) el.animate([{ transform: `${ax.move}(${px}px)` }, { transform: "none" }], SETTLE);
   }
 
   list.addEventListener("pointerdown", (event) => {
@@ -77,7 +128,7 @@ export function enableDragSort(list, { axis = "x", handle = null, findScroller =
   const onMove = (event) => {
     if (!drag || event.pointerId !== drag.pointerId) return;
     drag.at = event[ax.point];
-    if (drag.active) return update();
+    if (drag.active) return; // shown on the next frame
     if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) <= MOVE_PX) return;
     if (drag.waits) cancel();
     else begin();
@@ -92,11 +143,14 @@ export function enableDragSort(list, { axis = "x", handle = null, findScroller =
 
   const onUp = (event) => {
     if (!drag || event.pointerId !== drag.pointerId) return;
-    const { active, id, beforeId, el } = drag;
-    const nextId = items()[items().indexOf(el) + 1]?.dataset.part ?? null;
-    cancel();
-    if (active) ignoreClick();
-    if (active && beforeId !== nextId) onDrop(id, beforeId);
+    if (!drag.active) return cancel();
+    place();
+    const { id, beforeId, nextId } = drag;
+    ignoreClick();
+    settle(() => {
+      cancel();
+      if (beforeId !== nextId) onDrop(id, beforeId);
+    });
   };
 
   window.addEventListener("pointermove", onMove);

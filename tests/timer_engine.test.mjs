@@ -192,7 +192,7 @@ const talks = (changes = {}) => ({
   limitSec: 1000,
   parts: [
     { id: "a", title: "A", seconds: 100, manual: true }, { id: "x", transition: true, auto: true },
-    { id: "b", title: "B", seconds: 200, manual: true, ...changes.b }, { id: "s", title: "S", seconds: 600, live: true, manual: true, ...changes.s },
+    { id: "b", title: "B", seconds: 200, manual: true, ...changes.b }, { id: "s", title: "S", seconds: 600, live: true, ...changes.s },
     { id: "e", title: "E", seconds: 50 },
   ],
 });
@@ -213,10 +213,26 @@ test("a manual part counts up until Next, and the live one gives the time back",
   assert.equal(at(engine)[0], "b");
   wait(200); engine.next();
   assert.deepEqual(at(engine), ["s", "part", "running", 570]);
-  wait(570); engine.next(); wait(49);
+  wait(570 + 49);
   assert.deepEqual(at(engine), ["e", "part", "running", 1]);
   wait(1);
   assert.equal(engine.snapshot().status, "done");
+});
+
+test("several manual parts, late or early, all feed the live ones", () => {
+  const manual = (id, seconds) => ({ id, title: id, seconds, manual: true });
+  const { engine, wait } = setup({ parts: [manual("a", 100), manual("b", 100), { id: "s", title: "S", seconds: 300, live: true }, manual("c", 100), { id: "u", title: "U", seconds: 600, live: true }] });
+  engine.toggle();
+  wait(130); engine.next(); // 30 late
+  assert.deepEqual([time(engine, "s"), time(engine, "u")], [290, 580]);
+  wait(115); engine.next(); // 45 late in all
+  assert.deepEqual([time(engine, "s"), time(engine, "u"), endsIn(engine)], [285, 570, 955]);
+  wait(285); // the live one moves on by itself
+  assert.equal(at(engine)[0], "c");
+  wait(70); engine.next(); // 30 early: 15 late in all
+  assert.deepEqual([...at(engine), endsIn(engine)], ["u", "part", "running", 600, 600]);
+  wait(600);
+  assert.equal(engine.snapshot().status, "done"); // 1200 seconds, as planned
 });
 
 test("finishing early gives time to the live part", () => {

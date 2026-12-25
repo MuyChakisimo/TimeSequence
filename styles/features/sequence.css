@@ -77,9 +77,10 @@
 .strip-gap.is-current { border-color: transparent; color: var(--text); }
 .is-done { opacity: 0.38; }
 
+/* While dragging, each item is its own layer: moving it repaints nothing */
+.is-sorting [data-part] { transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1); will-change: transform; }
+.is-sorting .is-dragging { transition: none; }
 .is-dragging { position: relative; z-index: 2; opacity: 0.9; cursor: grabbing; box-shadow: 0 8px 20px #000a; }
-.drop-before { box-shadow: -5px 0 0 0 #c9adf5; }
-.drop-after { box-shadow: 5px 0 0 0 #c9adf5; }
 
 @media (max-width: 600px), (max-height: 480px) {
   .strip-box, .strip-extra { max-width: 170px; height: 44px; padding: 3px 8px; }

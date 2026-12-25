@@ -128,11 +128,17 @@ test("live time is shared in proportion, and never drops below half", () => {
   assert.deepEqual(shareLive([], 100), {});
 });
 
+test("a part is never auto and manual at once, also in saved sequences", () => {
+  const { parts } = createSequence({ parts: [{ title: "A", seconds: 60, live: true, manual: true }, { title: "B", seconds: 60, manual: true }] });
+  assert.deepEqual(parts.map((p) => [p.live, p.manual]), [[true, false], [false, true]]);
+});
+
 test("the meeting has the right toggles", () => {
   const parts = automatic().parts;
   const named = (key) => parts.filter((p) => p[key]).map((p) => p.title);
   assert.deepEqual(named("live"), ["8. Estudio bíblico de la congregación"]);
-  assert.equal(named("manual").length, 10);
+  assert.equal(named("manual").length, 9);
+  assert.ok(parts.every((p) => !(p.live && p.manual)));
   assert.ok(!named("manual").some((title) => title.startsWith("Canción")));
 });
 
