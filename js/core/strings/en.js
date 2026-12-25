@@ -50,7 +50,7 @@ export default {
   report: "Report", reports: "Reports", viewReports: "View reports", noReports: "When a sequence ends, its report is saved here.",
   reportReady: "PDF report ready", reportSaved: "It is also saved in Menu > Reports.",
   downloadPdf: "Download PDF", download: "Download", notNow: "Not now",
-  reportPart: "Title", reportPlanned: "Assigned", reportUsed: "Used", reportPaused: "Paused",
+  reportPart: "Title", reportPlanned: "Assigned", reportDifference: "Over / under", reportPaused: "Paused",
   transitions: "Transitions", total: "Total",
 
   // Updates

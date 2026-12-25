@@ -50,7 +50,7 @@ export default {
   report: "Informe", reports: "Informes", viewReports: "Ver informes", noReports: "Al terminar una secuencia, su informe se guarda aquí.",
   reportReady: "Informe PDF listo", reportSaved: "También queda guardado en Menú > Informes.",
   downloadPdf: "Descargar PDF", download: "Descargar", notNow: "Ahora no",
-  reportPart: "Título", reportPlanned: "Asignado", reportUsed: "Usado", reportPaused: "En pausa",
+  reportPart: "Título", reportPlanned: "Asignado", reportDifference: "Diferencia", reportPaused: "En pausa",
   transitions: "Transiciones", total: "Total",
 
   // Updates

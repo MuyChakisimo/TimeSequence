@@ -2,7 +2,8 @@
 // took. Made from the run that the timer engine kept (see `used` there).
 //
 // { id, name, startedAt, endedAt, pausedSec, rows: [{ title, planned, used }], gaps }
-// `used` is null for a part that was never reached. Transitions go together in `gaps`.
+// `used` is null for a part that was never reached. Transitions go together in `gaps`;
+// `reached` there is the planned time of the ones that were.
 
 const toSeconds = (ms) => Math.round(ms / 1000);
 
@@ -13,7 +14,7 @@ export function buildReport({ sequence, run }) {
     used: id in run.used ? toSeconds(run.used[id]) : null,
   });
   const gaps = sequence.parts.filter((part) => part.transition).map(row);
-  const sum = (key) => gaps.reduce((total, gap) => total + (gap[key] ?? 0), 0);
+  const sum = (key, list = gaps) => list.reduce((total, gap) => total + (gap[key] ?? 0), 0);
   const counted = Object.values(run.used).reduce((total, ms) => total + ms, 0);
 
   return {
@@ -23,12 +24,15 @@ export function buildReport({ sequence, run }) {
     endedAt: run.endedAt - (run.used.extra ?? 0), // the time saved is not part of the meeting
     pausedSec: Math.max(0, toSeconds(run.endedAt - run.startedAt - counted)),
     rows: sequence.parts.filter((part) => !part.transition).map(row),
-    gaps: gaps.length ? { count: gaps.length, planned: sum("planned"), used: sum("used") } : null,
+    gaps: gaps.length ? { count: gaps.length, planned: sum("planned"), used: sum("used"), reached: sum("planned", gaps.filter((gap) => gap.used !== null)) } : null,
   };
 }
 
+// Seconds over (+) or under (-) the planned time, or null if it was never reached
+export const difference = ({ planned, used, reached = planned }) => (used === null ? null : used - reached);
+
 export function reportTotals({ rows, gaps }) {
   const all = gaps ? [...rows, gaps] : rows;
-  const sum = (key) => all.reduce((total, row) => total + (row[key] ?? 0), 0);
-  return { planned: sum("planned"), used: sum("used") };
+  const sum = (value) => all.reduce((total, row) => total + (value(row) ?? 0), 0);
+  return { planned: sum((row) => row.planned), used: sum((row) => row.used), difference: sum(difference) };
 }

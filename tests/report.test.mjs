@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { EventBus } from "../js/core/event_bus.js";
 import { TimerEngine } from "../js/engine/timer_engine.js";
-import { buildReport, reportTotals } from "../js/data/report.js";
+import { buildReport, difference, reportTotals } from "../js/data/report.js";
 import { ReportStore } from "../js/data/report_store.js";
 import { PdfWriter, textWidth, wrapText } from "../js/export/pdf_writer.js";
 import { reportFileName, reportPdf } from "../js/export/report_pdf.js";
@@ -44,8 +44,8 @@ test("the report has each part's length and the time it really took", () => {
   assert.equal(ended.length, 1);
   const report = buildReport(ended[0]);
   assert.deepEqual(times(report), [["A", 100, 130], ["B", 200, 150], ["S", 600, 500]]);
-  assert.deepEqual(report.gaps, { count: 1, planned: 50, used: 50 });
-  assert.deepEqual(reportTotals(report), { planned: 950, used: 830 });
+  assert.deepEqual(report.gaps, { count: 1, planned: 50, used: 50, reached: 50 });
+  assert.deepEqual(reportTotals(report), { planned: 950, used: 830, difference: -120 });
   assert.equal(report.pausedSec, 0);
   assert.equal((report.endedAt - report.startedAt) / 1000, 830);
 });
@@ -151,7 +151,14 @@ test("the PDF is well formed and has every title and time", () => {
   const xref = Number(/startxref\n(\d+)/.exec(file)[1]);
   assert.equal(file.slice(xref, xref + 4), "xref");
   file.slice(xref).match(/^\d{10} 00000 n/gm).forEach((line, i) => assert.ok(file.startsWith(`${i + 1} 0 obj`, Number(line.slice(0, 10)))));
-  for (const text of ["2-8 de noviembre", "Jueves, 5 de noviembre de 2026", "8. Estudio bíblico \\(congregación\\)", "30:00", "32:05", "Transiciones \\(6\\)", "En pausa: 0:45"]) assert.ok(file.includes(`(${text})`), text);
+  for (const text of ["2-8 de noviembre", "Jueves, 5 de noviembre de 2026", "8. Estudio bíblico \\(congregación\\)", "30:00", "+2:05", "\x960:20", "\x97", "+1:45", "Transiciones \\(6\\)", "En pausa: 0:45"]) assert.ok(file.includes(`(${text})`), text);
+});
+
+test("parts and transitions never reached do not count as time saved", () => {
+  const { engine, wait, ended } = setup();
+  engine.toggle(); wait(130); engine.stop();
+  const report = buildReport(ended[0]);
+  assert.deepEqual([report.rows.map(difference), difference(report.gaps), reportTotals(report).difference], [[30, null, null], 0, 30]);
 });
 
 test("a long program continues on another page", () => {

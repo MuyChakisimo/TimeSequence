@@ -10,8 +10,9 @@ const WIDTHS = [
   667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556,
   556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584,
 ];
-const WIDE = { "—": 1000, "…": 1000 };
+const WIDE = { "–": 556, "—": 1000, "…": 1000 };
 const BOLD = 1.08; // bold letters are about this much wider
+const boldWidth = (char, width) => (char === ":" ? 333 : /[\d+–—]/.test(char) ? width : width * BOLD); // times are exact, to line up
 
 // Characters that the PDF's Windows encoding keeps in another place
 const SPECIAL = { "€": 0x80, "…": 0x85, "‘": 0x91, "’": 0x92, "“": 0x93, "”": 0x94, "•": 0x95, "–": 0x96, "—": 0x97 };
@@ -28,8 +29,11 @@ function encode(text) {
 }
 
 export function textWidth(text, size, bold = false) {
-  const units = [...text].reduce((total, char) => total + (WIDE[char] ?? WIDTHS[plain(char).charCodeAt(0) - 32] ?? 600), 0);
-  return (units / 1000) * size * (bold ? BOLD : 1);
+  const units = [...text].reduce((total, char) => {
+    const width = WIDE[char] ?? WIDTHS[plain(char).charCodeAt(0) - 32] ?? 600;
+    return total + (bold ? boldWidth(char, width) : width);
+  }, 0);
+  return (units / 1000) * size;
 }
 
 // Splits a text into lines that fit

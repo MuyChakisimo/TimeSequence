@@ -1,4 +1,4 @@
-import { reportTotals } from "../data/report.js";
+import { difference, reportTotals } from "../data/report.js";
 import { formatClock, formatDuration } from "../core/time.js";
 import { PAGE, PdfWriter, wrapText } from "./pdf_writer.js";
 
@@ -6,12 +6,15 @@ const LEFT = 54;
 const RIGHT = PAGE.width - 54;
 const BOTTOM = PAGE.height - 60;
 const PLANNED = RIGHT - 90; // right edge of each column of times
-const USED = RIGHT - 8;
+const DIFFERENCE = RIGHT - 8;
 const TITLES = PLANNED - 80 - LEFT; // width for the titles
 const SIZE = 11;
 const LINE = 14;
 
-// The report as a PDF: sequence, date, and a table of title | length | time taken.
+// 75 -> "+1:15", -120 -> "–2:00"
+const signed = (seconds) => `${seconds > 0 ? "+" : seconds < 0 ? "–" : ""}${formatDuration(Math.abs(seconds))}`;
+
+// The report as a PDF: sequence, date, and a table of title | length | time over or under.
 // `t` and `locale` are given, so this file does not depend on the page.
 export function reportPdf(report, { t, locale }) {
   const name = report.name || t("untitled");
@@ -31,10 +34,10 @@ export function reportPdf(report, { t, locale }) {
     pdf.box(LEFT, y, RIGHT - LEFT, 24, 0.9);
     pdf.text(t("reportPart"), LEFT + 8, y + 16, { size: 10, bold: true });
     pdf.text(t("reportPlanned"), PLANNED, y + 16, { size: 10, bold: true, right: true });
-    pdf.text(t("reportUsed"), USED, y + 16, { size: 10, bold: true, right: true });
+    pdf.text(t("reportDifference"), DIFFERENCE, y + 16, { size: 10, bold: true, right: true });
     y += 24;
   };
-  const row = (title, planned, used, bold = false) => {
+  const row = (title, planned, change, bold = false) => {
     const lines = wrapText(title, SIZE, TITLES, bold);
     const height = lines.length * LINE + 10;
     if (y + height > BOTTOM) {
@@ -44,16 +47,16 @@ export function reportPdf(report, { t, locale }) {
     }
     lines.forEach((line, i) => pdf.text(line, LEFT + 8, y + 16 + i * LINE, { size: SIZE, bold }));
     pdf.text(formatDuration(planned), PLANNED, y + 16, { size: SIZE, bold, right: true });
-    pdf.text(used === null ? "—" : formatDuration(used), USED, y + 16, { size: SIZE, bold, right: true });
+    pdf.text(change === null ? "—" : signed(change), DIFFERENCE, y + 16, { size: SIZE, bold, right: true });
     y += height;
     pdf.box(LEFT, y, RIGHT - LEFT, 0.5, 0.8);
   };
 
   heading();
-  for (const { title, planned, used } of report.rows) row(title || t("untitled"), planned, used);
-  if (report.gaps) row(`${t("transitions")} (${report.gaps.count})`, report.gaps.planned, report.gaps.used);
+  for (const part of report.rows) row(part.title || t("untitled"), part.planned, difference(part));
+  if (report.gaps) row(`${t("transitions")} (${report.gaps.count})`, report.gaps.planned, difference(report.gaps));
   const totals = reportTotals(report);
-  row(t("total"), totals.planned, totals.used, true);
+  row(t("total"), totals.planned, totals.difference, true);
   if (report.pausedSec) pdf.text(`${t("reportPaused")}: ${formatDuration(report.pausedSec)}`, LEFT + 8, y + 18, { size: 10, gray: 0.4 });
 
   return pdf.build();
