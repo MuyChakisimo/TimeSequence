@@ -512,7 +512,7 @@ test("a manual transition still runs when there is no time set aside for it", ()
   ] });
   engine.toggle(); wait(50); wait(10);
   assert.deepEqual([engine.snapshot().segment.id, engine.snapshot().elapsedMs, time(engine, "s")], ["x", 10_000, 40]);
-  assert.equal(engine.adjust(30), true);
+  assert.equal(engine.adjust(30), false);
 });
 
 test("Next on a last part that counts up ends the sequence, early or late", () => {

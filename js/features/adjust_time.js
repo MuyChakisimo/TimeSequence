@@ -99,6 +99,10 @@ export function setupAdjustTime({ bus, engine }) {
   const button = iconButton("plusminus", t("adjustTime"), open);
   slot("adjust").append(button);
 
-  bus.on("segment:select", (id) => (selectedId = id));
-  bus.on("change", () => (button.disabled = !getTarget() && !canStartTimer()));
+  const update = () => (button.disabled = !getTarget() && !canStartTimer());
+  bus.on("segment:select", (id) => {
+    selectedId = id;
+    update();
+  });
+  bus.on("change", update);
 }

@@ -246,6 +246,7 @@ export class TimerEngine {
     const { segment, index, phase, status, leftMs, plan, overtime } = this.snapshot();
     const at = plan.segments.findIndex((s) => s.id === id);
     if (at < 0 || phase !== "part" || status === "done" || (this.isActive && at < index)) return false;
+    if (plan.segments[at].up && plan.segments[at].kind === "gap") return false; // it has no time of its own
     if (overtime && id === segment.id) return deltaSec >= 0;
     const nowMs = id === segment.id ? leftMs : plan.segments[at].seconds * 1000;
     const after = nowMs + deltaSec * 1000;

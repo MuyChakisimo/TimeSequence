@@ -56,9 +56,10 @@ function openEditor(panel, preset, { onSave, onDelete }) {
     const toggle = (key, name, change) => (switches[key] = switchButton({ label: icon(key === "live" ? "auto" : key), name, on: part[key], onchange: (on) => {
       Object.assign(part, change(on));
       for (const each in switches) switches[each].setAttribute("aria-checked", String(part[each]));
+      if (part.transition) refresh();
     } }));
     const toggles = part.transition
-      ? [toggle("manual", t("manualTransitionHint"), (on) => ({ manual: on, up: on }))]
+      ? [toggle("manual", t("manualTransitionHint"), (on) => ({ manual: on, up: on, ...(on ? { auto: true, seconds: 60 } : {}) }))]
       : [
           toggle("live", t("autoHint"), (on) => (on ? { live: true, manual: false, up: false } : { live: false })),
           toggle("manual", t("manualHint"), (on) => (on ? { manual: true, live: false } : { manual: false, up: false })),
@@ -69,8 +70,10 @@ function openEditor(panel, preset, { onSave, onDelete }) {
       part.auto = !on;
       refresh();
     } });
-    const el = h("span", { class: "part-time" }, time.el, lock, toggles);
-    rows.set(part.id, { part, time, lock, el });
+    // A manual transition only counts up: it has no time to show or lock
+    const noTime = part.transition && h("span", { class: "no-time" }, "-:--");
+    const el = h("span", { class: "part-time" }, time.el, noTime, lock, toggles);
+    rows.set(part.id, { part, time, noTime, lock, el });
     return el;
   };
 
@@ -148,9 +151,13 @@ function openEditor(panel, preset, { onSave, onDelete }) {
   function refresh() {
     const plan = buildPlan(draft);
     error.textContent = "";
-    for (const { part, time, lock, el, label } of rows.values()) {
+    for (const { part, time, noTime, lock, el, label } of rows.values()) {
       if (!time.isFocused) time.show(plan.times.get(part.id));
-      if (lock) lock.setAttribute("aria-checked", String(!part.auto));
+      if (part.transition) {
+        lock.setAttribute("aria-checked", String(!part.auto));
+        time.el.hidden = lock.hidden = part.manual;
+        noTime.hidden = !part.manual;
+      }
       el.classList.toggle("is-auto", part.auto);
       if (label) label.textContent = part.auto ? t("transition") : t("addedTime");
     }

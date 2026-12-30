@@ -24,6 +24,7 @@
 .grip { display: grid; place-items: center; flex: none; width: 36px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: transparent; cursor: grab; touch-action: none; }
 .part-time { display: flex; align-items: center; gap: 4px; }
 .part-time.is-auto input:not(:focus) { border-style: dashed; background: transparent; }
+.no-time { min-width: 60px; color: var(--muted); text-align: center; }
 .icon-small { flex: none; width: 40px; height: 44px; background: transparent; }
 
 .color-dot { width: 20px; height: 20px; border: 2px solid var(--text); border-radius: 50%; background: var(--section); }

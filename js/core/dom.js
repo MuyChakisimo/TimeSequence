@@ -59,6 +59,7 @@ const ICONS = {
   // Auto: stretches and shrinks. Manual: a finger tapping. Up: counts up.
   auto: "M3 5v14M21 5v14M6.5 12h11M9.5 8.5L6 12l3.5 3.5M14.5 8.5L18 12l-3.5 3.5",
   manual: "M9 11.5V5.2a1.7 1.7 0 0 1 3.4 0v5.3l4.9 1a2.2 2.2 0 0 1 1.7 2.5l-.7 4a3.4 3.4 0 0 1-3.3 2.8h-2.7a3.8 3.8 0 0 1-3-1.4L5 14.6a1.5 1.5 0 0 1 2.2-2L9 14.2zM6.6 7.3a4.4 4.4 0 1 1 8.2 0",
+  transition: "M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4",
   up: "M12 20V5M6 11l6-6 6 6",
   lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
   stop: "M6 6h12v12H6z",

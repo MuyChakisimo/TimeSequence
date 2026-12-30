@@ -33,7 +33,7 @@ export function setupSequenceStrip({ bus, engine }) {
   const createBox = ({ id, kind, title, color, live, manual }) => {
     const time = h("span", {});
     const button = kind === "gap"
-      ? h("button", { type: "button", class: "strip-gap", "data-part": id, title: t("transition") }, h("span", { class: "visually-hidden" }, `${t("transition")} `), time, manual && mark("manual"))
+      ? h("button", { type: "button", class: "strip-gap", "data-part": id, title: t("transition") }, h("span", { class: "visually-hidden" }, `${t("transition")} `), manual ? icon("transition") : time)
       : h("button", { type: "button", class: `strip-box color-${color}`, "data-part": id, title },
           h("span", { class: "strip-title" }, title || t("untitled")),
           h("span", { class: "strip-time" }, time, live && mark("auto"), manual && mark("manual")));

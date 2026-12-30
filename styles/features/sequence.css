@@ -69,7 +69,7 @@
   -webkit-touch-callout: none;
   touch-action: pan-x;
 }
-.strip-gap .icon { display: block; width: 0.95rem; height: 0.95rem; }
+.strip-gap .icon { display: block; width: 1.15rem; height: 1.15rem; }
 .strip-gap.is-dragging { background: var(--raised); color: var(--text); }
 
 /* Color of the timer: playing now. White: selected for the +/- button. */
