@@ -7,7 +7,7 @@ const SECTION_COLORS = { none: "gray", tesoros: "teal", maestros: "gold", vida: 
 
 // Puts a transition between two assignments in a row. Songs, the introduction
 // and the conclusion are not assignments.
-export function withTransitions(parts, { seconds = 1 * MIN, auto = true } = {}) {
+export function withTransitions(parts, { seconds = 1 * MIN, auto = true, manual = false } = {}) {
   const usesSections = parts.some((part) => (part.section ?? "none") !== "none");
   const isAssignment = (part) =>
     part && !part.auto && !part.song && !part.transition && (!usesSections || (part.section ?? "none") !== "none");
@@ -15,7 +15,7 @@ export function withTransitions(parts, { seconds = 1 * MIN, auto = true } = {}) 
   return parts.flatMap((part, i) => {
     const item = { ...part, color: part.color ?? SECTION_COLORS[part.section ?? "none"] };
     if (!(seconds > 0) || !isAssignment(part) || !isAssignment(parts[i + 1])) return [item];
-    return [item, createPart({ id: part.id && `gap:${part.id}`, transition: true, seconds, auto })];
+    return [item, createPart({ id: part.id && `gap:${part.id}`, transition: true, seconds, auto, manual })];
   });
 }
 
@@ -28,7 +28,15 @@ export const isSong = (part) => !part.transition && SONG_TITLE.test(part.title ?
 export const meetingRoles = (part) =>
   part.transition || isSong(part) ? { live: false, manual: false } : { live: STUDY.test(part.title), manual: !STUDY.test(part.title) };
 
-// The meeting parts, ready to use: { title, seconds, section } or { title, song: true }
+// An imported program: everything waits for Next, and what has no time of its own
+// (songs and transitions) counts up. The last assignment makes up for the difference.
+export function buildProgram(parts) {
+  const last = parts.filter((part) => !part.song && (part.section ?? "none") !== "none").at(-1);
+  const roles = (part) => (part === last ? { live: true } : { manual: true, up: Boolean(part.song) });
+  return withTransitions(parts.map((part) => ({ ...part, seconds: part.song ? SONG : part.seconds, ...roles(part) })), { manual: true });
+}
+
+// The sample meeting, ready to use: { title, seconds, section } or { title, song: true }
 export const buildMeeting = (parts) =>
   withTransitions(parts.map((part) => ({ ...part, seconds: part.song ? SONG : part.seconds, ...meetingRoles(part) })));
 

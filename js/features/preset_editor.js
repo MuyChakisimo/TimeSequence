@@ -51,19 +51,25 @@ function openEditor(panel, preset, { onSave, onDelete }) {
       refresh();
     } });
     // Auto or manual, never both: turning one on turns the other off
+    // (counting up is a way of being manual)
     const switches = {};
-    const toggle = (key, other, name) => (switches[key] = switchButton({ label: icon(key === "live" ? "auto" : key), name, on: part[key], onchange: (on) => {
-      part[key] = on;
-      if (on) part[other] = false;
-      for (const each of [key, other]) switches[each].setAttribute("aria-checked", String(part[each]));
+    const toggle = (key, name, change) => (switches[key] = switchButton({ label: icon(key === "live" ? "auto" : key), name, on: part[key], onchange: (on) => {
+      Object.assign(part, change(on));
+      for (const each in switches) switches[each].setAttribute("aria-checked", String(part[each]));
     } }));
+    const toggles = part.transition
+      ? [toggle("manual", t("manualTransitionHint"), (on) => ({ manual: on, up: on }))]
+      : [
+          toggle("live", t("autoHint"), (on) => (on ? { live: true, manual: false, up: false } : { live: false })),
+          toggle("manual", t("manualHint"), (on) => (on ? { manual: true, live: false } : { manual: false, up: false })),
+          toggle("up", t("upHint"), (on) => (on ? { up: true, manual: true, live: false } : { up: false })),
+        ];
     const lock = part.transition && switchButton({ label: icon("lock"), name: t("lockHint"), on: !part.auto, onchange: (on) => {
       part.seconds = on ? time.get() : 60; // unlocked, it shares evenly with the others
       part.auto = !on;
       refresh();
     } });
-    const el = h("span", { class: "part-time" }, time.el,
-      lock || [toggle("live", "manual", t("autoHint")), toggle("manual", "live", t("manualHint"))]);
+    const el = h("span", { class: "part-time" }, time.el, lock, toggles);
     rows.set(part.id, { part, time, lock, el });
     return el;
   };
@@ -214,14 +220,14 @@ function openEditor(panel, preset, { onSave, onDelete }) {
   /* ---------- panel ---------- */
 
   const save = () => {
-    const missing = draft.parts.find((part) => !part.transition && !(part.seconds > 0));
+    const missing = draft.parts.find((part) => !part.transition && !part.up && !(part.seconds > 0));
     if (!draft.parts.some((part) => !part.transition)) return void (error.textContent = t("needSections"));
     if (missing) {
       error.textContent = t("needTime");
       rows.get(missing.id).time.focus();
       return;
     }
-    onSave(createSequence({ ...draft, parts: draft.parts.filter((part) => !part.transition || part.auto || part.seconds > 0) }));
+    onSave(createSequence({ ...draft, parts: draft.parts.filter((part) => !part.transition || part.auto || part.manual || part.seconds > 0) }));
     view.close();
   };
 

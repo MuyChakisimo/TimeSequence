@@ -53,10 +53,10 @@ export function buildPlan({ parts, limitSec = 0 }, frozen = {}) {
   const total = sum(times);
   return {
     times, // id -> seconds, for every part
-    // What actually runs: an empty transition is skipped
+    // What actually runs: an empty transition is skipped, unless it waits for Next
     segments: parts
       .map((part) => ({ ...part, kind: part.transition ? "gap" : "part", seconds: times.get(part.id) }))
-      .filter((segment) => segment.kind === "part" || segment.seconds > 0),
+      .filter((segment) => segment.kind === "part" || segment.seconds > 0 || segment.manual),
     total,
     limitSec,
     overBy: limitSec ? Math.max(0, total - limitSec) : 0,

@@ -18,6 +18,7 @@ export default {
 
   // Menu
   presets: "Preset sequences", newSequence: "New sequence", noPresets: "Tap + to create a sequence.",
+  deleteSeveral: "Delete several", selectAll: "Select all", confirmDeleteMany: "Delete {count} sequences? This can't be undone.",
   replaceActive: "Stop the current timer and load this one?",
   language: "App language",
   version: "Version {version}", createdBy: "Created by {name}",
@@ -29,7 +30,9 @@ export default {
   confirmDiscard: "You have unsaved changes.", discard: "Discard",
   sections: "Sections", addSection: "Add section", sectionTitle: "Section title", color: "Color",
   addedTime: "Added timer", autoHint: "Auto: gains or loses time while running so it ends on time.",
-  manualHint: "Manual: at 0 it keeps counting (+0:01) until you press Next.", lockHint: "Lock: this time does not adjust itself",
+  manualHint: "Manual: at 0 it keeps counting (+0:01) until you press Next.",
+  upHint: "Count up: starts at 0:00 and goes on until you press Next.",
+  manualTransitionHint: "Manual: counts up from 0:00 until you press Next.", lockHint: "Lock: this time does not adjust itself",
   dragHint: "Drag to move",
   totalOf: "{total} of {limit}", overLimit: "Over the max time", autoFill: "Auto-fill",
   needTime: "Enter a time greater than 0.", needSections: "Add at least one section.",
@@ -50,7 +53,7 @@ export default {
   report: "Report", reports: "Reports", viewReports: "View reports", noReports: "When a sequence ends, its report is saved here.",
   reportReady: "PDF report ready", reportSaved: "It is also saved in Menu > Reports.",
   downloadPdf: "Download PDF", download: "Download", notNow: "Not now",
-  reportPart: "Title", reportPlanned: "Assigned", reportDifference: "Over / under", reportPaused: "Paused",
+  reportPart: "Title", reportPlanned: "Assigned", reportUsed: "Used", reportDifference: "Over / under", reportPaused: "Paused",
   transitions: "Transitions", total: "Total",
 
   // Updates

@@ -1,7 +1,8 @@
 // How urgent the current countdown is. Drives the color of the timer and bar.
 //   calm -> warn -> danger (last minute) -> over
 // Short timers use a share of their own length so they don't start out red.
-export function getLevel({ status, phase, overtime, leftMs, durationMs }) {
+export function getLevel({ status, phase, overtime, countsUp, leftMs, durationMs }) {
+  if (countsUp) return "calm"; // it has no time limit
   if (phase === "over" || overtime) return "over";
   if (status === "done") return "over";
   if (!durationMs) return "calm";

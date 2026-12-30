@@ -18,6 +18,7 @@ import { createSequence } from "./sequence.js";
 // status: idle | running | paused | done
 // phase:  part | extra (time saved, at the end) | over (counting past the end)
 // A `manual` part that reaches zero stays, in `overtime`, until next() or stop().
+// An `up` part runs the same way; only what is shown changes (`countsUp`, `elapsedMs`).
 
 const STALE_AFTER_MS = 2 * 60 * 60 * 1000;
 const RESTART_GRACE_MS = 2000;
@@ -122,8 +123,10 @@ export class TimerEngine {
       segment,
       index,
       next,
+      countsUp: isPart && run.status !== "done" && Boolean(segment?.up),
       durationMs,
       leftMs,
+      elapsedMs: Math.max(0, durationMs - leftMs),
       totalLeftMs: run.status === "done" ? 0 : Math.max(0, leftMs) + later * 1000,
       extraSeconds,
       plan,
@@ -177,7 +180,7 @@ export class TimerEngine {
       const following = plan.segments[index + 1];
       if (following) run.currentId = following.id;
     } else {
-      const finished = this.snapshot().overtime && !plan.segments[index + 1];
+      const finished = (this.snapshot().overtime || plan.segments[index].up) && !plan.segments[index + 1];
       if (run.phase === "part" && !finished) {
         this.#advance(this.now());
         this.#catchUp(); // past live parts with no time left
@@ -245,7 +248,8 @@ export class TimerEngine {
     if (at < 0 || phase !== "part" || status === "done" || (this.isActive && at < index)) return false;
     if (overtime && id === segment.id) return deltaSec >= 0;
     const nowMs = id === segment.id ? leftMs : plan.segments[at].seconds * 1000;
-    return nowMs + deltaSec * 1000 > 0;
+    const after = nowMs + deltaSec * 1000;
+    return after > 0 || (after === 0 && Boolean(plan.segments[at].up)); // nothing has to be set aside for those
   }
 
   adjust(deltaSec, id = this.run.currentId) {

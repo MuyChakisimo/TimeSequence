@@ -18,6 +18,7 @@ export default {
 
   // Menu
   presets: "Secuencias guardadas", newSequence: "Nueva secuencia", noPresets: "Toca + para crear una secuencia.",
+  deleteSeveral: "Eliminar varias", selectAll: "Seleccionar todas", confirmDeleteMany: "¿Eliminar {count} secuencias? No se puede deshacer.",
   replaceActive: "¿Detener el tiempo actual y cargar esta secuencia?",
   language: "Idioma de la app",
   version: "Versión {version}", createdBy: "Creado por {name}",
@@ -29,7 +30,9 @@ export default {
   confirmDiscard: "Hay cambios sin guardar.", discard: "Descartar",
   sections: "Secciones", addSection: "Agregar sección", sectionTitle: "Título de la sección", color: "Color",
   addedTime: "Tiempo agregado", autoHint: "Auto: gana o pierde tiempo sobre la marcha para terminar a la hora.",
-  manualHint: "Manual: al llegar a 0 sigue contando (+0:01) hasta que toques Siguiente.", lockHint: "Fijar: este tiempo no se ajusta solo",
+  manualHint: "Manual: al llegar a 0 sigue contando (+0:01) hasta que toques Siguiente.",
+  upHint: "Contar hacia arriba: empieza en 0:00 y sigue hasta que toques Siguiente.",
+  manualTransitionHint: "Manual: cuenta desde 0:00 hasta que toques Siguiente.", lockHint: "Fijar: este tiempo no se ajusta solo",
   dragHint: "Arrastra para mover",
   totalOf: "{total} de {limit}", overLimit: "Se pasa del tiempo máximo", autoFill: "Rellenar",
   needTime: "Pon un tiempo mayor que 0.", needSections: "Agrega al menos una sección.",
@@ -50,7 +53,7 @@ export default {
   report: "Informe", reports: "Informes", viewReports: "Ver informes", noReports: "Al terminar una secuencia, su informe se guarda aquí.",
   reportReady: "Informe PDF listo", reportSaved: "También queda guardado en Menú > Informes.",
   downloadPdf: "Descargar PDF", download: "Descargar", notNow: "Ahora no",
-  reportPart: "Título", reportPlanned: "Asignado", reportDifference: "Diferencia", reportPaused: "En pausa",
+  reportPart: "Título", reportPlanned: "Asignado", reportUsed: "Usado", reportDifference: "Diferencia", reportPaused: "En pausa",
   transitions: "Transiciones", total: "Total",
 
   // Updates

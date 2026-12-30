@@ -151,7 +151,7 @@ test("the PDF is well formed and has every title and time", () => {
   const xref = Number(/startxref\n(\d+)/.exec(file)[1]);
   assert.equal(file.slice(xref, xref + 4), "xref");
   file.slice(xref).match(/^\d{10} 00000 n/gm).forEach((line, i) => assert.ok(file.startsWith(`${i + 1} 0 obj`, Number(line.slice(0, 10)))));
-  for (const text of ["2-8 de noviembre", "Jueves, 5 de noviembre de 2026", "8. Estudio bíblico \\(congregación\\)", "30:00", "+2:05", "\x960:20", "\x97", "+1:45", "Transiciones \\(6\\)", "En pausa: 0:45"]) assert.ok(file.includes(`(${text})`), text);
+  for (const text of ["2-8 de noviembre", "Jueves, 5 de noviembre de 2026", "8. Estudio bíblico \\(congregación\\)", "30:00", "32:05", "+2:05", "\x960:20", "\x97", "+1:45", "Transiciones \\(6\\)", "En pausa: 0:45"]) assert.ok(file.includes(`(${text})`), text);
 });
 
 test("parts and transitions never reached do not count as time saved", () => {
@@ -159,6 +159,16 @@ test("parts and transitions never reached do not count as time saved", () => {
   engine.toggle(); wait(130); engine.stop();
   const report = buildReport(ended[0]);
   assert.deepEqual([report.rows.map(difference), difference(report.gaps), reportTotals(report).difference], [[30, null, null], 0, 30]);
+});
+
+test("each transition that counts up has its own row, in its place, with the time it took", () => {
+  const { engine, wait, ended } = setup({ ...talks, parts: talks.parts.map((part) => (part.transition ? { ...part, manual: true } : part)) });
+  engine.toggle(); wait(100); engine.next(); wait(72); engine.next(); wait(200); engine.stop();
+  const report = buildReport(ended[0]);
+  assert.deepEqual(report.rows.map((row) => [row.title, row.used, Boolean(row.gap)]), [["A", 100, false], ["", 72, true], ["B", 200, false], ["S", null, false]]);
+  assert.deepEqual([report.gaps, reportTotals(report).used, reportTotals(report).difference], [null, 372, 22]);
+  const file = latin(reportPdf(report, { t, locale: "es" }));
+  for (const text of ["Transición", "1:12", "+0:22"]) assert.ok(file.includes(`(${text})`), text);
 });
 
 test("a long program continues on another page", () => {

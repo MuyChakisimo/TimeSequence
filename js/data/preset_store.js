@@ -38,8 +38,8 @@ export class PresetStore {
     return item;
   }
 
-  remove(id) {
-    this.items = this.items.filter((item) => item.id !== id);
+  remove(...ids) {
+    this.items = this.items.filter((item) => !ids.includes(item.id));
     this.#changed();
   }
 

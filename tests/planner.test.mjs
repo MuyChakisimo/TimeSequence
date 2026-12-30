@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { autoFill, buildPlan, shareLive } from "../js/engine/planner.js";
 import { createSequence } from "../js/engine/sequence.js";
-import { buildMeeting, createMeetingPreset, isSong, MEETING_LIMIT } from "../js/data/meeting.js";
+import { buildMeeting, buildProgram, createMeetingPreset, isSong, MEETING_LIMIT } from "../js/data/meeting.js";
 import { makeTransitionsAuto, upgradeSequence } from "../js/data/migrate.js";
 
 const automatic = () => createSequence(createMeetingPreset());
@@ -179,4 +179,17 @@ test("an imported week fills the meeting with about a minute between parts", () 
   const plan = buildPlan(createSequence({ limitSec: MEETING_LIMIT, parts }));
   assert.equal(plan.total, MEETING_LIMIT);
   assert.ok(gaps(plan).every((s) => s >= 45 && s <= 90), String(gaps(plan)));
+});
+
+test("an imported program: songs and transitions count up, the last assignment adjusts, the rest wait", () => {
+  const { parts } = createSequence({ parts: buildProgram([
+    { title: "Canción 1", song: true }, { title: "Intro", seconds: 60 }, { title: "1", seconds: 600, section: "tesoros" },
+    { title: "2", seconds: 600, section: "tesoros" }, { title: "Canción 2", song: true, section: "vida" },
+    { title: "3", seconds: 900, section: "vida" }, { title: "4", seconds: 1800, section: "vida" },
+    { title: "Fin", seconds: 180 }, { title: "Canción 3", song: true },
+  ]) });
+  const kind = (part) => (part.live ? "auto" : part.up ? "up" : part.manual ? "manual" : "moves on");
+  assert.deepEqual(parts.map((part) => [part.title || "~", kind(part)].join(" ")), [
+    "Canción 1 up", "Intro manual", "1 manual", "~ up", "2 manual", "Canción 2 up", "3 manual", "~ up", "4 auto", "Fin manual", "Canción 3 up",
+  ]);
 });

@@ -73,8 +73,19 @@
   .fill-button { grid-area: 2 / 1 / auto / -1; }
   .editor-ends-field { display: flex; align-items: center; gap: 8px; width: 100%; }
   .editor-ends { min-height: 0; }
-}
-/* The narrowest phones: the times and toggles start under the grip */
-@container (max-width: 350px) {
+
+  .part-time { gap: 3px; }
+  .time-field { gap: 3px; }
+  .time-field input { width: 38px; }
+  .part-time .switch { min-width: 40px; padding: 0; }
   .section-row .part-time { grid-column: 1 / 4; }
+  .transition-label { font-size: 0.75rem; }
+}
+/* Small phones: no room for the word on the transitions */
+@container (max-width: 365px) {
+  .transition-label { visibility: hidden; }
+}
+/* The narrowest phones: the toggles go under the time */
+@container (max-width: 350px) {
+  .section-row .part-time { flex-wrap: wrap; }
 }

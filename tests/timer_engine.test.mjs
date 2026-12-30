@@ -487,3 +487,38 @@ test("a live part with no time left is passed, and going back to it gives it its
   engine.prev(); wait(5);
   assert.deepEqual(at(engine), ["r", "part", "running", 15]);
 });
+
+test("a manual transition counts up until Next, and past its share the live part pays", () => {
+  const { engine, wait } = setup({ limitSec: 760, parts: [
+    { id: "a", title: "A", seconds: 100, manual: true }, { id: "x", transition: true, auto: true, manual: true },
+    { id: "s", title: "S", seconds: 600, live: true },
+  ] });
+  const up = () => { const s = engine.snapshot(); return [s.segment.id, s.countsUp, Math.floor(s.elapsedMs / 1000), time(engine, "s")]; };
+  engine.toggle(); wait(100); engine.next();
+  assert.deepEqual(up(), ["x", true, 0, 600]);
+  wait(40);
+  assert.deepEqual(up(), ["x", true, 40, 600]);
+  wait(50);
+  assert.deepEqual(up(), ["x", true, 90, 570]);
+  engine.toggle(); wait(5); engine.toggle(); wait(1);
+  assert.deepEqual(up(), ["x", true, 91, 564]);
+  engine.next();
+  assert.deepEqual([engine.snapshot().segment.id, engine.snapshot().countsUp], ["s", false]);
+});
+
+test("a manual transition still runs when there is no time set aside for it", () => {
+  const { engine, wait } = setup({ limitSec: 100, parts: [
+    { id: "a", title: "A", seconds: 50 }, { id: "x", transition: true, auto: true, manual: true }, { id: "s", title: "S", seconds: 50, live: true },
+  ] });
+  engine.toggle(); wait(50); wait(10);
+  assert.deepEqual([engine.snapshot().segment.id, engine.snapshot().elapsedMs, time(engine, "s")], ["x", 10_000, 40]);
+  assert.equal(engine.adjust(30), true);
+});
+
+test("Next on a last part that counts up ends the sequence, early or late", () => {
+  for (const seconds of [30, 90]) {
+    const { engine, wait } = setup({ continueAtEnd: true, parts: [{ id: "a", title: "A", seconds: 10 }, { id: "z", title: "Song", seconds: 60, manual: true, up: true }] });
+    engine.toggle(); wait(10); wait(seconds); engine.next();
+    assert.equal(engine.snapshot().status, "done");
+  }
+});

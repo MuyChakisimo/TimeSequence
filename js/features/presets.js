@@ -7,7 +7,7 @@ import { buildPlan } from "../engine/planner.js";
 import { menuSection } from "./menu.js";
 
 // The list of saved sequences in the menu. Ten fit; the rest scroll.
-export function setupPresets({ bus, engine, presets, menuSections }) {
+export function setupPresets({ bus, engine, presets, panel, menuSections }) {
   const load = async (preset, closeMenu) => {
     if (engine.isActive && !(await confirmDialog(t("replaceActive"), t("load")))) return;
     engine.load({ ...preset, sourceId: preset.id });
@@ -27,6 +27,16 @@ export function setupPresets({ bus, engine, presets, menuSections }) {
       button("pencil", t("edit"), () => bus.emit("preset:edit", preset)));
   };
 
+  // While choosing which ones to delete, the whole row is a checkbox
+  const choiceRow = (preset, chosen, onchange) => h("li", { class: "preset-row" },
+    h("label", { class: "preset-choice" },
+      h("input", { type: "checkbox", checked: chosen.has(preset.id), onchange: (event) => {
+        chosen[event.target.checked ? "add" : "delete"](preset.id);
+        onchange();
+      } }),
+      h("span", { class: "preset-name" }, preset.name || t("untitled")),
+      h("span", { class: "preset-time" }, formatTotal(preset.limitSec || buildPlan(preset).total))));
+
   let redraw = null; // only while the menu is open
   bus.on("presets:changed", () => redraw?.());
 
@@ -36,13 +46,52 @@ export function setupPresets({ bus, engine, presets, menuSections }) {
     render(closeMenu) {
       const list = h("ol", { class: "preset-list" });
       const empty = h("p", { class: "hint" }, t("noPresets"));
+      let chosen = null; // ids to delete, while choosing
+      const all = h("input", { type: "checkbox", onchange: () => {
+        chosen = new Set(all.checked ? presets.all().map((preset) => preset.id) : []);
+        redraw();
+      } });
+      const remove = h("button", { class: "button button-danger", type: "button", onclick: async () => {
+        const ids = [...chosen];
+        const question = ids.length === 1
+          ? t("confirmDelete", { name: presets.get(ids[0])?.name || t("untitled") })
+          : t("confirmDeleteMany", { count: ids.length });
+        if (!(await confirmDialog(question, t("delete")))) return;
+        chosen = null;
+        presets.remove(...ids);
+      } });
+      const bar = h("div", { class: "preset-choosing" },
+        h("label", { class: "check" }, all, t("selectAll")),
+        h("button", { class: "button", type: "button", onclick: () => choose(null) }, t("cancel")),
+        remove);
+      const select = iconButton("trash", t("deleteSeveral"), async () => {
+        if (chosen) choose(null);
+        else if (await panel.dismiss()) choose(new Set()); // one of them could be open in the editor
+      });
+      const add = iconButton("plus", t("newSequence"), () => bus.emit("preset:edit", null));
+      const choose = (ids) => {
+        chosen = ids;
+        redraw();
+      };
+      const showCount = () => {
+        remove.textContent = `${t("delete")} (${chosen.size})`;
+        remove.disabled = !chosen.size;
+        all.checked = chosen.size === presets.all().length;
+      };
       redraw = () => {
-        list.replaceChildren(...presets.all().map((preset, i) => row(preset, i, closeMenu)));
-        empty.hidden = presets.all().length > 0;
+        const items = presets.all();
+        const scroll = list.scrollTop;
+        list.replaceChildren(...items.map((preset, i) => (chosen ? choiceRow(preset, chosen, showCount) : row(preset, i, closeMenu))));
+        list.scrollTop = scroll;
+        empty.hidden = items.length > 0;
+        select.hidden = !items.length;
+        select.setAttribute("aria-pressed", String(Boolean(chosen)));
+        add.hidden = Boolean(chosen);
+        bar.hidden = !chosen;
+        if (chosen) showCount();
       };
       redraw();
-      const add = iconButton("plus", t("newSequence"), () => bus.emit("preset:edit", null));
-      return menuSection(t("presets"), { action: add, children: [list, empty] });
+      return menuSection(t("presets"), { action: h("div", { class: "menu-actions" }, select, add), children: [bar, list, empty] });
     },
   });
 }

@@ -37,9 +37,10 @@ export function setupTimerDisplay({ bus }) {
   };
 
   const render = (state) => {
-    const { leftMs, phase, segment, status, overtime } = state;
+    const { leftMs, elapsedMs, phase, segment, status, overtime, countsUp } = state;
     const over = overtime || (phase === "over" && status !== "done");
-    const text = over
+    const text = countsUp ? formatDuration(Math.floor(elapsedMs / 1000))
+      : over
       ? `+${formatDuration(Math.floor(-leftMs / 1000))}`
       : formatDuration(Math.ceil(Math.max(0, leftMs) / 1000));
 
