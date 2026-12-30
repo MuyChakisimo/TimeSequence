@@ -6,9 +6,15 @@ import { isSong, meetingRoles, withTransitions } from "./meeting.js";
 
 // Everything a saved sequence needs. `transitionsAreAuto`: saved by 3.2 or later.
 export function upgradeSequence(saved, { continueAtEnd = false, transitionsAreAuto = true } = {}) {
-  const current = splitGaps(saved, continueAtEnd);
+  const current = songsToTransitions(splitGaps(saved, continueAtEnd));
   if (!current?.parts?.some((part) => !("live" in part))) return current;
   return setRoles(transitionsAreAuto ? current : makeTransitionsAuto(current));
+}
+
+// Version 3.7 had songs as sections that counted up. Only transitions do that now.
+function songsToTransitions(saved) {
+  if (!saved?.parts?.some((part) => part.up && !part.transition)) return saved;
+  return { ...saved, parts: saved.parts.map((part) => (part.up ? { ...part, transition: true } : part)) };
 }
 
 // The times as they were when sections could be automatic too

@@ -14,7 +14,7 @@ export function setupTimerDisplay({ bus }) {
     if (status === "done") return t("finished");
     if (phase === "extra") return t("extraTime");
     if (phase === "over") return t("overTime");
-    return segment.kind === "gap" ? t("transition") : segment.title || t("untitled");
+    return segment.title || t(segment.kind === "gap" ? "transition" : "untitled");
   };
 
   // Shows the time. Usually only some digits change; when the text gets longer or

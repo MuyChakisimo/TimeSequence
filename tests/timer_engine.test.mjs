@@ -517,7 +517,8 @@ test("a manual transition still runs when there is no time set aside for it", ()
 
 test("Next on a last part that counts up ends the sequence, early or late", () => {
   for (const seconds of [30, 90]) {
-    const { engine, wait } = setup({ continueAtEnd: true, parts: [{ id: "a", title: "A", seconds: 10 }, { id: "z", title: "Song", seconds: 60, manual: true, up: true }] });
+    const { engine, wait } = setup({ continueAtEnd: true, parts: [{ id: "a", title: "A", seconds: 10 }, { id: "z", title: "Song", transition: true, seconds: 60, manual: true }] });
+    assert.equal(engine.snapshot().next.title, "Song");
     engine.toggle(); wait(10); wait(seconds); engine.next();
     assert.equal(engine.snapshot().status, "done");
   }

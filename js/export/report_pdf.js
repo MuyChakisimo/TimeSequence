@@ -57,7 +57,7 @@ export function reportPdf(report, { t, locale }) {
 
   heading();
   for (const part of report.rows) {
-    if (part.gap) row(t("transition"), part.planned, part.used, difference(part), { indent: 12, gray: 0.35 });
+    if (part.gap && !part.title) row(t("transition"), part.planned, part.used, difference(part), { indent: 12, gray: 0.35 });
     else row(part.title || t("untitled"), part.planned, part.used, difference(part));
   }
   if (report.gaps) row(`${t("transitions")} (${report.gaps.count})`, report.gaps.planned, report.gaps.used, difference(report.gaps));

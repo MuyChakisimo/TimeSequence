@@ -55,6 +55,7 @@
   display: grid;
   place-items: center;
   min-width: 40px;
+  max-width: 160px;
   height: 100%;
   padding: 0 4px;
   border: 1px dashed var(--line);
@@ -69,6 +70,7 @@
   -webkit-touch-callout: none;
   touch-action: pan-x;
 }
+.strip-gap .strip-title { min-width: 0; padding: 0 4px; font-size: 0.75rem; }
 .strip-gap .icon { display: block; width: 1.15rem; height: 1.15rem; }
 .strip-gap.is-dragging { background: var(--raised); color: var(--text); }
 
@@ -86,4 +88,5 @@
 @media (max-width: 600px), (max-height: 480px) {
   .strip-box, .strip-extra { max-width: 170px; height: 44px; padding: 3px 8px; }
   .strip-title { font-size: 0.75rem; }
+  .strip-gap { max-width: 130px; }
 }

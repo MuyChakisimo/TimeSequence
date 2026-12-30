@@ -51,7 +51,6 @@ function openEditor(panel, preset, { onSave, onDelete }) {
       refresh();
     } });
     // Auto or manual, never both: turning one on turns the other off
-    // (counting up is a way of being manual)
     const switches = {};
     const toggle = (key, name, change) => (switches[key] = switchButton({ label: icon(key === "live" ? "auto" : key), name, on: part[key], onchange: (on) => {
       Object.assign(part, change(on));
@@ -59,11 +58,10 @@ function openEditor(panel, preset, { onSave, onDelete }) {
       if (part.transition) refresh();
     } }));
     const toggles = part.transition
-      ? [toggle("manual", t("manualTransitionHint"), (on) => ({ manual: on, up: on, ...(on ? { auto: true, seconds: 60 } : {}) }))]
+      ? [toggle("manual", t("manualTransitionHint"), (on) => ({ manual: on }))]
       : [
-          toggle("live", t("autoHint"), (on) => (on ? { live: true, manual: false, up: false } : { live: false })),
-          toggle("manual", t("manualHint"), (on) => (on ? { manual: true, live: false } : { manual: false, up: false })),
-          toggle("up", t("upHint"), (on) => (on ? { up: true, manual: true, live: false } : { up: false })),
+          toggle("live", t("autoHint"), (on) => (on ? { live: true, manual: false } : { live: false })),
+          toggle("manual", t("manualHint"), (on) => (on ? { manual: true, live: false } : { manual: false })),
         ];
     const lock = part.transition && switchButton({ label: icon("lock"), name: t("lockHint"), on: !part.auto, onchange: (on) => {
       part.seconds = on ? time.get() : 60; // unlocked, it shares evenly with the others
@@ -77,23 +75,27 @@ function openEditor(panel, preset, { onSave, onDelete }) {
     return el;
   };
 
+  const nameOf = (part) => part.title || t(part.transition ? "transition" : "untitled");
+
   const grip = (part) => h("button", {
     class: "grip", type: "button", title: t("dragHint"),
-    "aria-label": `${t("move")}: ${part.transition ? t("transition") : part.title || t("untitled")}`,
+    "aria-label": `${t("move")}: ${nameOf(part)}`,
   }, icon("grip"));
 
   const removeButton = (part) => iconButton("close", t("delete"), () => {
     const at = draft.parts.indexOf(part);
     draft.parts.splice(at, 1);
-    // Don't leave two transitions together, or one at either end
+    // Don't leave two transitions together, or one at either end, unless it has a title
+    const isPlain = (other) => other?.transition && !other.title;
     const [before, after] = [draft.parts[at - 1], draft.parts[at]];
-    if (!part.transition && before?.transition && (!after || after.transition)) draft.parts.splice(at - 1, 1);
-    else if (!part.transition && after?.transition && !before) draft.parts.splice(at, 1);
+    if (!part.transition && isPlain(before) && (!after || after.transition)) draft.parts.splice(at - 1, 1);
+    else if (!part.transition && isPlain(after) && (!before || before.transition)) draft.parts.splice(at, 1);
     draw();
-  }, { className: "icon-small remove", "aria-label": `${t("delete")}: ${part.transition ? t("transition") : part.title || t("untitled")}` });
+  }, { className: "icon-small remove", "aria-label": `${t("delete")}: ${nameOf(part)}` });
 
   const transitionRow = (part) => {
-    const label = h("span", { class: "transition-label" });
+    const label = h("input", { class: "transition-title", type: "text", maxlength: 80, value: part.title, "aria-label": t("transitionTitle"),
+      oninput: (event) => (part.title = event.target.value) });
     const row = h("li", { class: "transition-row", "data-part": part.id }, grip(part), label, timeControls(part), removeButton(part));
     rows.get(part.id).label = label;
     return row;
@@ -124,7 +126,7 @@ function openEditor(panel, preset, { onSave, onDelete }) {
     return row;
   };
 
-  // A thin line between two sections that have no transition yet
+  // A thin line where a transition could go: between two sections, or at either end
   const insertRow = (index) => h("li", { class: "insert-row" },
     h("button", { type: "button", onclick: () => {
       draft.parts.splice(index, 0, createPart({ transition: true, seconds: 60, auto: true }));
@@ -140,11 +142,10 @@ function openEditor(panel, preset, { onSave, onDelete }) {
 
   function draw() {
     for (const id of kept.keys()) if (!draft.parts.some((part) => part.id === id)) [kept, rows].forEach((map) => map.delete(id));
-    list.replaceChildren(...draft.parts.flatMap((part, i) => {
-      const next = draft.parts[i + 1];
-      const row = rowOf(part);
-      return next && !part.transition && !next.transition ? [row, insertRow(i + 1)] : [row];
-    }));
+    const canInsert = (i) => draft.parts.length > 0 && !draft.parts[i - 1]?.transition && !draft.parts[i]?.transition;
+    list.replaceChildren(
+      ...(canInsert(0) ? [insertRow(0)] : []),
+      ...draft.parts.flatMap((part, i) => (canInsert(i + 1) ? [rowOf(part), insertRow(i + 1)] : [rowOf(part)])));
     refresh();
   }
 
@@ -159,7 +160,7 @@ function openEditor(panel, preset, { onSave, onDelete }) {
         noTime.hidden = !part.manual;
       }
       el.classList.toggle("is-auto", part.auto);
-      if (label) label.textContent = part.auto ? t("transition") : t("addedTime");
+      if (label) label.placeholder = part.auto || part.manual ? t("transition") : t("addedTime");
     }
     summary.classList.toggle("is-over", plan.overBy > 0);
     summary.replaceChildren(
@@ -194,8 +195,9 @@ function openEditor(panel, preset, { onSave, onDelete }) {
     const color = draft.parts.findLast?.((part) => !part.transition)?.color;
     draft.parts.push(createPart({ color }));
     draw();
-    list.lastElementChild.querySelector(".part-title").focus();
-    list.lastElementChild.scrollIntoView({ block: "nearest" });
+    const row = rowOf(draft.parts.at(-1));
+    row.querySelector(".part-title").focus();
+    row.scrollIntoView({ block: "nearest" });
   };
 
   /* ---------- name, max time, options ---------- */
@@ -227,7 +229,7 @@ function openEditor(panel, preset, { onSave, onDelete }) {
   /* ---------- panel ---------- */
 
   const save = () => {
-    const missing = draft.parts.find((part) => !part.transition && !part.up && !(part.seconds > 0));
+    const missing = draft.parts.find((part) => !part.transition && !(part.seconds > 0));
     if (!draft.parts.some((part) => !part.transition)) return void (error.textContent = t("needSections"));
     if (missing) {
       error.textContent = t("needTime");

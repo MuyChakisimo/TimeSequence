@@ -19,7 +19,9 @@
 .section-row { flex-wrap: wrap; background: var(--section); }
 .part-title { flex: 1 1 200px; width: auto; }
 .transition-row { margin-left: 28px; color: var(--muted); }
-.transition-label { flex: 1; font-size: 0.875rem; }
+.transition-title:not(:focus) { border-color: transparent; background: transparent; }
+.transition-title { flex: 1 1 110px; width: auto; color: var(--text); }
+.transition-title::placeholder { color: var(--muted); }
 
 .grip { display: grid; place-items: center; flex: none; width: 36px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: transparent; cursor: grab; touch-action: none; }
 .part-time { display: flex; align-items: center; gap: 4px; }
@@ -62,8 +64,7 @@
   .section-row .part-time { grid-column: 2 / 4; grid-row: 2; }
   .section-row .icon-small:not(.remove) { grid-area: 2 / 4; }
   .palette { grid-column: 1 / -1; padding-left: 4px; }
-  .transition-row { gap: 3px; margin-left: 0; }
-  .transition-label { min-width: 0; font-size: 0.8125rem; line-height: 1.2; }
+  .transition-row { flex-wrap: wrap; justify-content: flex-end; gap: 3px; margin-left: 0; }
   .time-field input { width: 44px; }
   .insert-row { margin-left: 34px; }
 }
@@ -80,11 +81,6 @@
   .time-field input { width: 38px; }
   .part-time .switch { min-width: 40px; padding: 0; }
   .section-row .part-time { grid-column: 1 / 4; }
-  .transition-label { font-size: 0.75rem; }
-}
-/* Small phones: no room for the word on the transitions */
-@container (max-width: 365px) {
-  .transition-label { visibility: hidden; }
 }
 /* The narrowest phones: the toggles go under the time */
 @container (max-width: 350px) {

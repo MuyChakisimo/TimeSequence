@@ -188,8 +188,18 @@ test("an imported program: songs and transitions count up, the last assignment a
     { title: "3", seconds: 900, section: "vida" }, { title: "4", seconds: 1800, section: "vida" },
     { title: "Fin", seconds: 180 }, { title: "Canción 3", song: true },
   ]) });
-  const kind = (part) => (part.live ? "auto" : part.up ? "up" : part.manual ? "manual" : "moves on");
+  const kind = (part) => (part.live ? "auto" : part.up && part.transition ? "up" : part.manual ? "manual" : "moves on");
   assert.deepEqual(parts.map((part) => [part.title || "~", kind(part)].join(" ")), [
     "Canción 1 up", "Intro manual", "1 manual", "~ up", "2 manual", "Canción 2 up", "3 manual", "~ up", "4 auto", "Fin manual", "Canción 3 up",
   ]);
+});
+
+test("songs saved by 3.7 as sections that count up become transitions, with their time", () => {
+  const saved = { limitSec: 0, parts: [
+    { id: "s", title: "Canción 1", seconds: 280, transition: false, live: false, manual: true, up: true },
+    { id: "a", title: "A", seconds: 60, transition: false, live: false, manual: true, up: false },
+  ] };
+  const { parts } = createSequence(upgradeSequence(saved));
+  assert.deepEqual(parts.map(({ title, seconds, transition, manual, auto, up }) => [title, seconds, transition, manual, auto, up]),
+    [["Canción 1", 280, true, true, false, true], ["A", 60, false, true, false, false]]);
 });

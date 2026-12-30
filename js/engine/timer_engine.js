@@ -113,7 +113,7 @@ export class TimerEngine {
     let next = null;
     for (let i = index + 1; isPart && i < plan.segments.length; i++) {
       later += plan.segments[i].seconds;
-      if (!next && plan.segments[i].kind === "part") next = plan.segments[i];
+      if (!next && (plan.segments[i].kind === "part" || plan.segments[i].title)) next = plan.segments[i];
     }
 
     return {
@@ -246,11 +246,10 @@ export class TimerEngine {
     const { segment, index, phase, status, leftMs, plan, overtime } = this.snapshot();
     const at = plan.segments.findIndex((s) => s.id === id);
     if (at < 0 || phase !== "part" || status === "done" || (this.isActive && at < index)) return false;
-    if (plan.segments[at].up && plan.segments[at].kind === "gap") return false; // it has no time of its own
+    if (plan.segments[at].up) return false; // it has no time of its own
     if (overtime && id === segment.id) return deltaSec >= 0;
     const nowMs = id === segment.id ? leftMs : plan.segments[at].seconds * 1000;
-    const after = nowMs + deltaSec * 1000;
-    return after > 0 || (after === 0 && Boolean(plan.segments[at].up)); // nothing has to be set aside for those
+    return nowMs + deltaSec * 1000 > 0;
   }
 
   adjust(deltaSec, id = this.run.currentId) {

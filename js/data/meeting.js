@@ -28,11 +28,11 @@ export const isSong = (part) => !part.transition && SONG_TITLE.test(part.title ?
 export const meetingRoles = (part) =>
   part.transition || isSong(part) ? { live: false, manual: false } : { live: STUDY.test(part.title), manual: !STUDY.test(part.title) };
 
-// An imported program: everything waits for Next, and what has no time of its own
-// (songs and transitions) counts up. The last assignment makes up for the difference.
+// An imported program: everything waits for Next. Songs are transitions too, so they
+// count up. The last assignment makes up for the difference.
 export function buildProgram(parts) {
   const last = parts.filter((part) => !part.song && (part.section ?? "none") !== "none").at(-1);
-  const roles = (part) => (part === last ? { live: true } : { manual: true, up: Boolean(part.song) });
+  const roles = (part) => (part === last ? { live: true } : { manual: true, transition: Boolean(part.song) });
   return withTransitions(parts.map((part) => ({ ...part, seconds: part.song ? SONG : part.seconds, ...roles(part) })), { manual: true });
 }
 

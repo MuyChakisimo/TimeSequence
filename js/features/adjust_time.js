@@ -12,13 +12,12 @@ const STEPS = [30, 60, 300]; // seconds
 export function setupAdjustTime({ bus, engine }) {
   let selectedId = null;
 
-  // What would change right now. For the current part, its time is what is left;
-  // if it counts up, what is set aside for it.
+  // What would change right now. For the current part, its time is what is left.
   const getTarget = () => {
-    const { segment: current, leftMs, plan, totalLeftMs, countsUp } = engine.snapshot();
+    const { segment: current, leftMs, plan, totalLeftMs } = engine.snapshot();
     const segment = plan.segments.find((s) => s.id === selectedId) ?? current;
     if (!segment || !engine.canAdjust(0, segment.id)) return null;
-    const isCurrent = segment.id === current?.id && !countsUp;
+    const isCurrent = segment.id === current?.id;
     return { segment, isCurrent, seconds: isCurrent ? Math.ceil(leftMs / 1000) : segment.seconds, totalLeftMs };
   };
 
@@ -71,7 +70,7 @@ export function setupAdjustTime({ bus, engine }) {
       const isSection = target?.segment.kind === "part";
       title.hidden = !isSection;
       heading.hidden = isSection;
-      heading.textContent = t(target ? "transition" : isNew ? "simpleTimer" : "nothingToAdjust");
+      heading.textContent = target?.segment.title || t(target ? "transition" : isNew ? "simpleTimer" : "nothingToAdjust");
       if (isSection && document.activeElement !== title) {
         titleId = target.segment.id;
         title.value = target.segment.title;

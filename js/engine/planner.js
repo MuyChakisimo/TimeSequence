@@ -77,5 +77,5 @@ export function autoFill(parts) {
     if (next && !part.transition && !next.transition) filled.push(createPart({ transition: true, auto: true }));
   });
   if (filled.some((part) => part.auto)) return filled;
-  return filled.map((part) => (part.transition ? { ...part, auto: true } : part));
+  return filled.map((part) => (part.transition && !part.title ? { ...part, auto: true } : part));
 }
