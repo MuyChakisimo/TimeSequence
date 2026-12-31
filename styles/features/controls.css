@@ -1,4 +1,4 @@
-.controls { display: flex; justify-content: center; gap: 10px; }
+.controls { display: flex; justify-content: center; gap: clamp(14px, 4vw, 44px); }
 
 .control {
   display: grid;
@@ -14,12 +14,10 @@
 .control:hover:enabled { background: var(--raised); }
 .control-main { flex-basis: 104px; background: var(--text); color: var(--bg); }
 .control-main:hover:enabled { background: #fff; }
-.control-stop { color: #ff6252; }
-.control-stop:disabled { color: inherit; }
+.control-main.is-stop { color: #c8281b; }
 .control-main .icon { width: 1.9rem; height: 1.9rem; }
 
 @media (max-width: 420px) {
-  .controls { gap: 5px; }
   .control-main { flex-basis: 84px; }
 }
 @media (max-height: 480px) {

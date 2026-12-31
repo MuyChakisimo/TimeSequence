@@ -1,4 +1,4 @@
-/* Top to bottom: buttons, sequence, title + timer, clock, progress bar */
+/* Top to bottom: buttons, sequence, timer, clock, progress bar */
 body {
   display: flex;
   flex-direction: column;

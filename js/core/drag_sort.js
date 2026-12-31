@@ -16,8 +16,9 @@ const AXES = {
   y: { point: "clientY", start: "top", end: "bottom", scroll: "scrollTop", whole: "scrollHeight", visible: "clientHeight", move: "translateY", back: "ArrowUp", forward: "ArrowDown" },
 };
 
+// canDrag() is asked before anything else: while it says no, touches only scroll.
 // arrange(id, beforeId) gives the ids in the order that dropping there would leave.
-export function enableDragSort(list, { axis = "x", handle = null, findScroller = () => list, canMove = () => true, arrange, onDrop, onNudge }) {
+export function enableDragSort(list, { axis = "x", handle = null, findScroller = () => list, canDrag = () => true, arrange, onDrop, onNudge }) {
   const ax = AXES[axis];
   let drag = null;
   let scroller = list;
@@ -28,7 +29,6 @@ export function enableDragSort(list, { axis = "x", handle = null, findScroller =
   const shift = (el, px) => (el.style.transform = px ? `${ax.move}(${px}px)` : "");
 
   function begin() {
-    if (!canMove(drag.id)) return cancel();
     const scroll = scroller[ax.scroll];
     const slots = items().map((el) => {
       const rect = el.getBoundingClientRect();
@@ -39,7 +39,7 @@ export function enableDragSort(list, { axis = "x", handle = null, findScroller =
     Object.assign(drag, {
       active: true,
       slots,
-      others: slots.filter((slot) => slot.el !== drag.el && canMove(slot.id)),
+      others: slots.filter((slot) => slot.el !== drag.el),
       nextId: slots[own + 1]?.id ?? null,
       top: box[ax.start], bottom: box[ax.end],
       maxScroll: Math.max(0, scroller[ax.whole] - scroller[ax.visible]),
@@ -114,7 +114,7 @@ export function enableDragSort(list, { axis = "x", handle = null, findScroller =
 
   list.addEventListener("pointerdown", (event) => {
     const el = grabbed(event.target);
-    if (!el || event.button !== 0 || drag) return;
+    if (!el || event.button !== 0 || drag || !canDrag()) return;
     scroller = findScroller();
     drag = {
       el, id: el.dataset.part, pointerId: event.pointerId, hold: null,
@@ -156,7 +156,13 @@ export function enableDragSort(list, { axis = "x", handle = null, findScroller =
   window.addEventListener("pointermove", onMove);
   window.addEventListener("pointerup", onUp);
   window.addEventListener("pointercancel", cancel);
-  list.addEventListener("touchmove", (event) => drag?.active && event.preventDefault(), { passive: false });
+  // Browsers wait for this listener before they scroll, so it is there only when needed
+  const holdScroll = (event) => drag?.active && event.preventDefault();
+  const listen = () => {
+    list.removeEventListener("touchmove", holdScroll);
+    if (canDrag()) list.addEventListener("touchmove", holdScroll, { passive: false });
+  };
+  listen();
   list.addEventListener("contextmenu", (event) => drag && event.preventDefault());
 
   list.addEventListener("keydown", (event) => {
@@ -171,6 +177,7 @@ export function enableDragSort(list, { axis = "x", handle = null, findScroller =
 
   return {
     cancel,
+    refresh: listen, // canDrag() may have changed
     destroy() {
       cancel();
       window.removeEventListener("pointermove", onMove);

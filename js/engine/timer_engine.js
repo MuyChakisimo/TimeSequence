@@ -16,7 +16,7 @@ import { createSequence } from "./sequence.js";
 // Emits: "change" when something other than time moved, "tick" on every
 // beat of js/core/ticker.js, "run:ended" when a sequence that was running is over.
 // status: idle | running | paused | done
-// phase:  part | extra (time saved, at the end) | over (counting past the end)
+// phase:  part | extra (time the live parts did not need, at the end) | over (counting past the end)
 // A `manual` part that reaches zero stays, in `overtime`, until next() or stop().
 // An `up` part runs the same way; only what is shown changes (`countsUp`, `elapsedMs`).
 
@@ -110,10 +110,8 @@ export class TimerEngine {
       : durationMs;
 
     let later = isPart ? extraSeconds : 0;
-    let next = null;
     for (let i = index + 1; isPart && i < plan.segments.length; i++) {
       later += plan.segments[i].seconds;
-      if (!next && (plan.segments[i].kind === "part" || plan.segments[i].title)) next = plan.segments[i];
     }
 
     return {
@@ -122,7 +120,6 @@ export class TimerEngine {
       overtime: this.isActive && isPart && Boolean(segment?.manual) && leftMs <= 0,
       segment,
       index,
-      next,
       countsUp: isPart && run.status !== "done" && Boolean(segment?.up),
       durationMs,
       leftMs,
@@ -134,11 +131,20 @@ export class TimerEngine {
     };
   }
 
-  // Parts at or before the current one are locked while the timer is active.
-  canMove(partId) {
-    if (!this.isActive) return true;
-    if (this.run.phase !== "part") return false;
-    return this.plan.segments.findIndex((s) => s.id === partId) > this.index;
+  // One part alone is a simple timer: it can be paused and changed at any time.
+  get isSimple() {
+    return this.sequence.parts.length === 1;
+  }
+
+  // A sequence that has begun can't be rearranged or changed until it ends.
+  get isLocked() {
+    return this.isActive && !this.isSimple;
+  }
+
+  // What a part was meant to take and what it took, in seconds; null if it never ran.
+  resultOf(id) {
+    const { planned, used, frozen } = this.run;
+    return id in used ? { planned: planned[id] ?? frozen[id], used: Math.round(used[id] / 1000) } : null;
   }
 
   /* ---------- controls ---------- */
@@ -240,30 +246,19 @@ export class TimerEngine {
     this.#commit();
   }
 
-  // Adds or removes time on the current segment or one still to come.
-  // False if it can't be done.
+  // Adds or removes time on a segment. False if it can't be done.
   canAdjust(deltaSec, id = this.run.currentId) {
-    const { segment, index, phase, status, leftMs, plan, overtime } = this.snapshot();
-    const at = plan.segments.findIndex((s) => s.id === id);
-    if (at < 0 || phase !== "part" || status === "done" || (this.isActive && at < index)) return false;
-    if (plan.segments[at].up) return false; // it has no time of its own
-    if (overtime && id === segment.id) return deltaSec >= 0;
-    const nowMs = id === segment.id ? leftMs : plan.segments[at].seconds * 1000;
-    return nowMs + deltaSec * 1000 > 0;
+    const { segment, phase, status, leftMs, plan, overtime } = this.snapshot();
+    const target = plan.segments.find((s) => s.id === id);
+    if (!target || this.isLocked || phase !== "part" || status === "done") return false;
+    if (target.up) return false; // it has no time of its own
+    if (overtime) return deltaSec >= 0;
+    return (id === segment.id ? leftMs : target.seconds * 1000) + deltaSec * 1000 > 0;
   }
 
   adjust(deltaSec, id = this.run.currentId) {
     if (!this.canAdjust(deltaSec, id)) return false;
-    const shown = this.plan.times.get(id);
-    const part = this.sequence.parts.find((p) => p.id === id);
-    let seconds = shown + deltaSec;
-    if (this.isActive && part.live && id !== this.run.currentId) {
-      // It stays automatic: the end moves with it, and its own length keeps the same
-      // proportion, so it goes on giving time to whoever runs over.
-      seconds = shown ? Math.max(1, Math.round((part.seconds * seconds) / shown)) : part.seconds;
-      this.run.dueAt += (deltaSec - this.slack) * 1000;
-    }
-    this.updatePart(id, { seconds, auto: false });
+    this.updatePart(id, { seconds: this.plan.times.get(id) + deltaSec, auto: false });
     return true;
   }
 
@@ -318,7 +313,7 @@ export class TimerEngine {
 
   // Puts a part right before another one, or last when beforeId is null.
   movePart(id, beforeId) {
-    if (id === beforeId || !this.canMove(id) || (beforeId && !this.canMove(beforeId))) return;
+    if (id === beforeId || this.isLocked) return;
     this.edit({ parts: reorder(this.sequence.parts, id, beforeId) });
   }
 
@@ -326,7 +321,7 @@ export class TimerEngine {
   nudge(id, direction) {
     const { parts } = this.sequence;
     const other = neighbor(parts, id, direction);
-    if (other && this.canMove(id) && this.canMove(other.id)) this.edit({ parts: swap(parts, id, other.id) });
+    if (other && !this.isLocked) this.edit({ parts: swap(parts, id, other.id) });
   }
 
   /* ---------- internals ---------- */

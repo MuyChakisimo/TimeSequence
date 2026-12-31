@@ -120,10 +120,10 @@ test("a locked transition keeps its time when others change", () => {
   assert.equal(plan.total, 105 * 60);
 });
 
-test("live time is shared in proportion, and can drop to nothing", () => {
+test("live time is shared in proportion, never over their own, down to nothing", () => {
   const parts = [{ id: "a", seconds: 600 }, { id: "b", seconds: 1200 }];
   assert.deepEqual(shareLive(parts, 1500), { a: 500, b: 1000 });
-  assert.deepEqual(shareLive(parts, 1860), { a: 620, b: 1240 });
+  assert.deepEqual(shareLive(parts, 1860), { a: 600, b: 1200 });
   assert.deepEqual(shareLive(parts, 100), { a: 34, b: 66 });
   assert.deepEqual(shareLive([], 100), {});
 });

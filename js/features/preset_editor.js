@@ -14,7 +14,7 @@ export function setupPresetEditor({ bus, engine, presets, panel }) {
   const edit = (preset) => openEditor(panel, preset, {
     onSave(sequence) {
       const saved = presets.save({ ...sequence, id: preset?.id });
-      // Same sequence on screen: update it too, without disturbing the timer.
+      // Same sequence on screen: update it too
       if (engine.sequence.sourceId === saved.id) engine.edit({ ...saved, sourceId: saved.id });
     },
     onDelete() {

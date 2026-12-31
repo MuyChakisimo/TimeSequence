@@ -1,6 +1,6 @@
 // Fonts place digits a little off the middle of their line, and ":" low, next to
 // the baseline. Each device has its own font, so measure it once and let the
-// styles correct both (--digit-shift, --colon-lift; see .timer-digits, .colon).
+// styles correct both (--digit-shift, --colon-lift, --plus-middle; see .timer-digits, .colon, .plus).
 // The size of the digits is measured too, so the timer can fill its space exactly.
 
 const SIZE = 200; // px; only the proportions matter
@@ -18,7 +18,7 @@ function measure(font) {
   return {
     height: (zero.actualBoundingBoxAscent + zero.actualBoundingBoxDescent) / SIZE,
     width: zero.width / SIZE, colonWidth: size(":").width / SIZE, plusWidth: size("+").width / SIZE,
-    digit: middle("0"), colon: middle(":"), line: (up - down) / 2 / SIZE,
+    digit: middle("0"), colon: middle(":"), plus: middle("+"), line: (up - down) / 2 / SIZE,
   };
 }
 
@@ -29,6 +29,8 @@ export function centerDigits() {
   const text = measure(`400 ${SIZE}px ${getComputedStyle(document.body).fontFamily}`);
   set("--digit-shift", big.digit - big.line);
   set("--digit-colon-lift", big.digit - big.colon);
+  set("--digit-middle", big.digit, "");
+  set("--plus-middle", big.plus, "");
   if (big.height > 0 && big.width > 0) {
     set("--digit-height", big.height, "");
     set("--digit-width", big.width, "");

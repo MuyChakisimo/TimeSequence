@@ -17,14 +17,14 @@ export function setupPresets({ bus, engine, presets, panel, menuSections }) {
   const row = (preset, index, closeMenu) => {
     const plan = buildPlan(preset);
     const name = preset.name || t("untitled");
-    const button = (iconName, label, onclick) => iconButton(iconName, label, onclick, { "aria-label": `${label}: ${name}` });
+    const button = (iconName, label, onclick, disabled = false) => iconButton(iconName, label, onclick, { "aria-label": `${label}: ${name}`, disabled });
     return h("li", { class: `preset-row ${engine.sequence.sourceId === preset.id ? "is-loaded" : ""}` },
       h("span", { class: "preset-number" }, String(index + 1)),
       scrollText("preset-name", name),
       h("span", { class: `preset-time ${plan.overBy ? "is-over" : ""}` },
         plan.overBy ? "⚠️ " : "", formatTotal(preset.limitSec || plan.total)),
       button("load", t("load"), () => load(preset, closeMenu)),
-      button("pencil", t("edit"), () => bus.emit("preset:edit", preset)));
+      button("pencil", t("edit"), () => bus.emit("preset:edit", preset), engine.isLocked && engine.sequence.sourceId === preset.id));
   };
 
   // While choosing which ones to delete, the whole row is a checkbox
@@ -59,6 +59,7 @@ export function setupPresets({ bus, engine, presets, panel, menuSections }) {
         if (!(await confirmDialog(question, t("delete")))) return;
         chosen = null;
         presets.remove(...ids);
+        if (ids.includes(engine.sequence.sourceId)) engine.edit({ sourceId: "" });
       } });
       const bar = h("div", { class: "preset-choosing" },
         h("label", { class: "check" }, all, t("selectAll")),

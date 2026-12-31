@@ -13,6 +13,9 @@ export function formatDuration(totalSeconds) {
     : `${minutes}:${pad(seconds)}`;
 }
 
+// 75 -> "+1:15", -120 -> "–2:00"
+export const formatSigned = (seconds) => `${seconds > 0 ? "+" : seconds < 0 ? "–" : ""}${formatDuration(Math.abs(seconds))}`;
+
 // Longer totals, as hours and minutes: 6300 -> "1:45 h", 6330 -> "1:45:30 h"
 export function formatTotal(totalSeconds) {
   const safe = Math.max(0, Math.round(totalSeconds));

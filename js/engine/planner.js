@@ -37,10 +37,12 @@ function shareOut(parts, seconds, times) {
   }
 }
 
-// While running: splits the time that is left between the `live` sections, down to
-// nothing if there is none. Returns id -> seconds.
+// While running: what each `live` section gets of the time that is left. Never more
+// than its own time; with less than that, they share it in proportion, down to
+// nothing. Returns id -> seconds.
 export function shareLive(parts, seconds) {
-  const shares = parts.length ? split(parts, Math.max(0, seconds)) : [];
+  const whole = parts.reduce((total, part) => total + part.seconds, 0);
+  const shares = seconds >= whole ? parts.map((part) => part.seconds) : split(parts, Math.max(0, seconds));
   return Object.fromEntries(parts.map((part, i) => [part.id, shares[i]]));
 }
 

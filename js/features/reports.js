@@ -9,9 +9,20 @@ import { menuSection } from "./menu.js";
 
 const MIN_MS = 60 * 1000; // cleared or replaced sooner than this: only a test
 
-function download(report) {
-  const url = URL.createObjectURL(new Blob([reportPdf(report, { t, locale: language })], { type: "application/pdf" }));
-  const link = h("a", { href: url, download: reportFileName(report, { t }) });
+// On phones and tablets the file itself goes to the share sheet: there, a download link
+// would share its address ("blob:https://…") along with the PDF.
+async function download(report) {
+  const name = reportFileName(report, { t });
+  const file = new File([reportPdf(report, { t, locale: language })], name, { type: "application/pdf" });
+  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      return await navigator.share({ files: [file] });
+    } catch (error) {
+      if (error.name === "AbortError") return; // closed without choosing
+    }
+  }
+  const url = URL.createObjectURL(file);
+  const link = h("a", { href: url, download: name });
   document.body.append(link);
   link.click();
   link.remove();

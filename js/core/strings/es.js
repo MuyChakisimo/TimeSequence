@@ -7,7 +7,6 @@ export default {
   menu: "Menú", play: "Iniciar", pause: "Pausar", next: "Siguiente", prev: "Anterior",
   noSequence: "No hay secuencia", chooseSequence: "Elegir una secuencia",
   transition: "Transición", extraTime: "Tiempo extra", overTime: "Tiempo cumplido", finished: "Terminado",
-  nextUp: "Sigue: {title}", lastPart: "Última parte",
   now: "Ahora", left: "Queda", ends: "Termina",
   onTime: "a tiempo", late: "{min} min tarde", early: "{min} min antes",
   simpleTimer: "Temporizador", adjustTime: "Agregar o quitar tiempo", nothingToAdjust: "No hay un tiempo que ajustar",

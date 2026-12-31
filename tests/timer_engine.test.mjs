@@ -85,15 +85,6 @@ test("changing the current part's time adjusts the countdown", () => {
   assert.equal(at(engine)[3], 110);
 });
 
-test("only upcoming parts can move while running", () => {
-  const { engine } = setup(three);
-  engine.toggle();
-  engine.movePart("c", "a");
-  assert.deepEqual(engine.sequence.parts.map((p) => p.id), ["a", "b", "c"]);
-  engine.movePart("c", "b");
-  assert.deepEqual(engine.sequence.parts.map((p) => p.id), ["a", "c", "b"]);
-});
-
 test("before starting, a reorder changes what plays first", () => {
   const { engine } = setup(three);
   engine.movePart("c", "a");
@@ -140,16 +131,6 @@ test("transitions move like any other box and the total stays exact", () => {
   assert.equal(engine.plan.total, 1000);
 });
 
-test("moving a later transition does not disturb the one running", () => {
-  const { engine, wait } = setup(withGaps);
-  engine.toggle(); wait(110);
-  engine.movePart("y", "s");
-  assert.equal(order(engine), "axbcys");
-  assert.deepEqual(at(engine), ["x", "part", "running", 50]);
-  engine.movePart("x", "s");
-  assert.equal(order(engine), "axbcys");
-});
-
 test("keyboard moves one place", () => {
   const { engine } = setup(withGaps);
   engine.nudge("b", -1);
@@ -164,8 +145,8 @@ test("keyboard moves one place", () => {
   assert.equal(order(engine), "axbycs");
 });
 
-test("+/- changes the current countdown, running, paused or idle", () => {
-  const { engine, wait } = setup(three);
+test("+/- changes a simple timer, running, paused or idle", () => {
+  const { engine, wait } = setup({ parts: three.parts.slice(0, 1) });
   engine.adjust(30);
   assert.equal(at(engine)[3], 90);
   engine.toggle(); wait(40);
@@ -181,7 +162,7 @@ test("+/- changes the current countdown, running, paused or idle", () => {
 test("adding time to a part takes it from the open transitions still to come", () => {
   const parts = withGaps.parts.map((part) => (part.transition ? { ...part, auto: true } : part));
   const { engine, wait } = setup({ ...withGaps, parts });
-  engine.toggle(); wait(10); engine.adjust(60);
+  engine.toggle(); wait(10); engine.updatePart("a", { seconds: 160 });
   assert.deepEqual(["x", "y"].map((id) => engine.plan.times.get(id)), [30, 30]);
   assert.equal(engine.plan.total, 1000);
 });
@@ -235,10 +216,10 @@ test("several manual parts, late or early, all feed the live ones", () => {
   assert.equal(engine.snapshot().status, "done"); // 1200 seconds, as planned
 });
 
-test("finishing early gives time to the live part", () => {
+test("finishing early never makes the live part longer: the time goes to the end", () => {
   const { engine, wait } = setup(talks());
   engine.toggle(); wait(60); engine.next();
-  assert.deepEqual([time(engine, "s"), engine.extraSeconds, endsIn(engine)], [640, 0, 940]);
+  assert.deepEqual([time(engine, "s"), engine.extraSeconds, endsIn(engine)], [600, 40, 940]);
 });
 
 test("a pause is made up for, and the time drops while paused", () => {
@@ -274,37 +255,6 @@ test("two live parts share the difference", () => {
   const { engine, wait } = setup(talks({ b: { live: true } }));
   engine.toggle(); wait(180);
   assert.deepEqual([time(engine, "b"), time(engine, "s")], [180, 540]);
-});
-
-test("a live part given time by hand while running moves the end and goes on adjusting", () => {
-  const { engine, wait } = setup(talks());
-  engine.toggle(); wait(130);
-  const end = endsIn(engine);
-  engine.adjust(60, "s");
-  assert.deepEqual([time(engine, "s"), endsIn(engine)], [630, end + 60]);
-  wait(20);
-  assert.deepEqual([time(engine, "s"), engine.sequence.parts[3].live], [610, true]);
-  engine.adjust(-120, "s"); wait(10);
-  assert.equal(time(engine, "s"), 480);
-});
-
-test("+/- on one of two live parts, or on one with no time left, changes it by that much", () => {
-  const two = setup(talks({ b: { live: true } }));
-  two.engine.toggle(); two.wait(180);
-  two.engine.adjust(60, "s");
-  assert.ok(Math.abs(time(two.engine, "s") - 600) <= 1 && Math.abs(time(two.engine, "b") - 180) <= 1);
-  const late = setup(talks());
-  late.engine.toggle(); late.wait(900);
-  late.engine.adjust(60, "s");
-  assert.equal(time(late.engine, "s"), 60);
-});
-
-test("+/- also works on someone who is over", () => {
-  const { engine, wait } = setup(talks());
-  engine.toggle(); wait(130);
-  assert.equal(engine.adjust(-30), false);
-  engine.adjust(60);
-  assert.deepEqual([at(engine)[3], engine.snapshot().overtime, time(engine, "s")], [30, false, 540]);
 });
 
 test("taking time from a simple timer does not bring it back at the end", () => {
@@ -386,16 +336,6 @@ test("moving a section leaves the transitions between sections", () => {
   assert.equal(order(engine), "cxbysa");
 });
 
-test("a section can't trade places with one that already played", () => {
-  const { engine, wait } = setup(withGaps);
-  engine.toggle(); wait(110);
-  engine.nudge("b", -1);
-  engine.movePart("b", "a");
-  assert.equal(order(engine), "axbycs");
-  engine.movePart("s", "b");
-  assert.equal(order(engine), "axsybc");
-});
-
 test("beats land exactly when the seconds on screen change", () => {
   const { engine, clock } = setup(three);
   assert.equal(engine.msToNextSecond(), 1000);
@@ -415,17 +355,6 @@ test("counting past the end also beats on the second", () => {
   assert.equal(engine.msToNextSecond(), 700);
 });
 
-test("+/- can change a part still to come, but not one already played", () => {
-  const { engine, wait } = setup(withGaps);
-  engine.toggle(); wait(110);
-  assert.equal(engine.adjust(30, "a"), false);
-  assert.equal(engine.adjust(30, "b"), true);
-  assert.equal(engine.plan.times.get("b"), 130);
-  assert.equal(engine.adjust(-60, "y"), false);
-  assert.deepEqual(at(engine), ["x", "part", "running", 50]);
-  assert.equal(engine.plan.total, 1030);
-});
-
 test("clearing leaves nothing on screen", () => {
   const { engine } = setup(three);
   engine.toggle(); engine.load({});
@@ -437,7 +366,7 @@ test("time added to an open transition still to come is really given, and the li
   const { engine, wait } = setup(talks());
   engine.toggle(); wait(10);
   assert.equal(time(engine, "x"), 50);
-  engine.adjust(30, "x");
+  engine.updatePart("x", { seconds: 80, auto: false });
   assert.deepEqual([time(engine, "x"), time(engine, "s"), endsIn(engine)], [80, 570, 990]);
 });
 
@@ -518,8 +447,33 @@ test("a manual transition still runs when there is no time set aside for it", ()
 test("Next on a last part that counts up ends the sequence, early or late", () => {
   for (const seconds of [30, 90]) {
     const { engine, wait } = setup({ continueAtEnd: true, parts: [{ id: "a", title: "A", seconds: 10 }, { id: "z", title: "Song", transition: true, seconds: 60, manual: true }] });
-    assert.equal(engine.snapshot().next.title, "Song");
     engine.toggle(); wait(10); wait(seconds); engine.next();
     assert.equal(engine.snapshot().status, "done");
   }
+});
+
+test("a sequence that has begun is locked until it ends; a simple timer is not", () => {
+  const { engine } = setup(three);
+  assert.equal(engine.isLocked, false);
+  engine.toggle();
+  engine.movePart("c", "b"); engine.nudge("c", -1);
+  assert.deepEqual([engine.isLocked, order(engine), engine.adjust(30), engine.adjust(30, "c")], [true, "abc", false, false]);
+  engine.stop();
+  assert.equal(engine.isLocked, false);
+  engine.movePart("c", "b");
+  assert.equal(order(engine), "acb");
+});
+
+test("time saved is used up first when someone runs over later, then the live part pays", () => {
+  const { engine, wait } = setup(talks());
+  engine.toggle(); wait(60); engine.next(); wait(50); wait(200 + 30);
+  assert.deepEqual([time(engine, "s"), engine.extraSeconds], [600, 10]);
+  wait(30);
+  assert.deepEqual([time(engine, "s"), engine.extraSeconds], [580, 0]);
+});
+
+test("each part played tells what it was given and what it took", () => {
+  const { engine, wait } = setup(talks());
+  engine.toggle(); wait(130); engine.next(); wait(20);
+  assert.deepEqual([engine.resultOf("a"), engine.resultOf("b")], [{ planned: 100, used: 130 }, null]);
 });

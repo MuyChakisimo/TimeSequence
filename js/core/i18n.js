@@ -6,7 +6,7 @@ const LANGUAGES = { es, en };
 const saved = storage.load("language");
 export const language = saved in LANGUAGES ? saved : "es";
 
-// t("nextUp", { title: "Canción" }) fills {title} in the text
+// t("confirmDelete", { name: "Canción" }) fills {name} in the text
 export function t(key, values = {}) {
   const text = LANGUAGES[language][key] ?? en[key] ?? key;
   return text.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? "");

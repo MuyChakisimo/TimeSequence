@@ -1,14 +1,21 @@
-import { h, setText, slot, withColons } from "../core/dom.js";
+import { h, setText, slot } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 import { formatDuration } from "../core/time.js";
 
-export function setupTimerDisplay({ bus }) {
-  const title = h("h1", { class: "timer-title" });
-  const digits = h("div", { class: "timer-digits", role: "timer" });
-  const next = h("p", { class: "timer-next" });
-  const choose = h("button", { class: "button button-primary", type: "button", onclick: () => bus.emit("menu:open") }, t("chooseSequence"));
-  slot("timer").append(title, h("div", { class: "timer-stage" }, digits), next, choose);
+const MAX_STRETCH = 1.7; // taller than this, the digits get hard to read
 
+// "+1:05" -> the "+", the digits and the ":" apart, since each has its own place
+const split = (text) => text.split(/([:+])/).filter(Boolean);
+const pieceOf = (text) => (text === ":" ? h("span", { class: "colon" }, text) : text === "+" ? h("span", { class: "plus" }, text) : document.createTextNode(text));
+
+export function setupTimerDisplay({ bus }) {
+  const title = h("h1", {});
+  const digits = h("div", { class: "timer-digits", role: "timer" });
+  const stage = h("div", { class: "timer-stage" }, digits);
+  const choose = h("button", { class: "button button-primary", type: "button", onclick: () => bus.emit("menu:open") }, t("chooseSequence"));
+  slot("timer").append(title, stage, choose);
+
+  // The sequence bar already names what is playing; this is for screen readers
   const heading = ({ status, phase, segment }) => {
     if (!segment) return t("noSequence");
     if (status === "done") return t("finished");
@@ -17,23 +24,32 @@ export function setupTimerDisplay({ bus }) {
     return segment.title || t(segment.kind === "gap" ? "transition" : "untitled");
   };
 
+  // The styles make the digits as wide as fits. If there is height left, they are stretched into it.
+  const stretch = () => {
+    const height = parseFloat(getComputedStyle(digits).fontSize) * parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--digit-height") || 0.75);
+    const by = Math.min(MAX_STRETCH, Math.max(1, (stage.clientHeight * 0.96) / height));
+    digits.style.setProperty("--stretch", Number.isFinite(by) ? by.toFixed(3) : 1);
+  };
+  new ResizeObserver(stretch).observe(stage);
+
   // Shows the time. Usually only some digits change; when the text gets longer or
-  // shorter, the styles are told how wide it is and make it as big as fits.
+  // shorter, the styles are told how wide it is.
   let shape = "";
   const show = (text) => {
     const now = text.replace(/\d/g, "0");
     if (now === shape) {
-      text.split(/(:)/).forEach((piece, i) => {
+      split(text).forEach((piece, i) => {
         const node = digits.childNodes[i];
         if (node.textContent !== piece) node.textContent = piece;
       });
       return;
     }
     shape = now;
-    digits.replaceChildren(...withColons(text));
+    digits.replaceChildren(...split(text).map(pieceOf));
     digits.style.setProperty("--digit-count", now.split("0").length - 1);
     digits.style.setProperty("--colon-count", now.split(":").length - 1);
     digits.style.setProperty("--plus-count", now.split("+").length - 1);
+    stretch();
   };
 
   const render = (state) => {
@@ -45,8 +61,8 @@ export function setupTimerDisplay({ bus }) {
       : formatDuration(Math.ceil(Math.max(0, leftMs) / 1000));
 
     setText(title, heading(state));
+    title.className = segment ? "visually-hidden" : "timer-title";
     show(text);
-    setText(next, !segment || status === "done" || phase !== "part" ? "" : state.next ? t("nextUp", { title: state.next.title }) : t("lastPart"));
     choose.hidden = Boolean(segment);
   };
 

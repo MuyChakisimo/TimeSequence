@@ -1,5 +1,5 @@
 import { difference, reportTotals } from "../data/report.js";
-import { formatClock, formatDuration } from "../core/time.js";
+import { formatClock, formatDuration, formatSigned } from "../core/time.js";
 import { PAGE, PdfWriter, wrapText } from "./pdf_writer.js";
 
 const LEFT = 54;
@@ -11,9 +11,6 @@ const DIFFERENCE = RIGHT - 8;
 const TITLES = PLANNED - 60 - LEFT; // width for the titles
 const SIZE = 11;
 const LINE = 14;
-
-// 75 -> "+1:15", -120 -> "–2:00"
-const signed = (seconds) => `${seconds > 0 ? "+" : seconds < 0 ? "–" : ""}${formatDuration(Math.abs(seconds))}`;
 
 // The report as a PDF: sequence, date, and a table of title | length | time taken | over or under.
 // `t` and `locale` are given, so this file does not depend on the page.
@@ -50,7 +47,7 @@ export function reportPdf(report, { t, locale }) {
     lines.forEach((line, i) => pdf.text(line, LEFT + 8 + indent, y + 16 + i * LINE, { size: SIZE, bold, gray }));
     pdf.text(formatDuration(planned), PLANNED, y + 16, { size: SIZE, bold, gray, right: true });
     pdf.text(used === null ? "—" : formatDuration(used), USED, y + 16, { size: SIZE, bold, gray, right: true });
-    pdf.text(change === null ? "—" : signed(change), DIFFERENCE, y + 16, { size: SIZE, bold, gray, right: true });
+    pdf.text(change === null ? "—" : formatSigned(change), DIFFERENCE, y + 16, { size: SIZE, bold, gray, right: true });
     y += height;
     pdf.box(LEFT, y, RIGHT - LEFT, 0.5, 0.8);
   };

@@ -7,7 +7,6 @@ export default {
   menu: "Menu", play: "Start", pause: "Pause", next: "Next", prev: "Previous",
   noSequence: "No sequence loaded", chooseSequence: "Choose a sequence",
   transition: "Transition", extraTime: "Extra time", overTime: "Time is up", finished: "Finished",
-  nextUp: "Next: {title}", lastPart: "Last part",
   now: "Now", left: "Left", ends: "Ends",
   onTime: "on time", late: "{min} min late", early: "{min} min early",
   simpleTimer: "Timer", adjustTime: "Add or remove time", nothingToAdjust: "There is no time to adjust",
