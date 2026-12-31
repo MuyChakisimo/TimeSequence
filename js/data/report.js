@@ -6,6 +6,8 @@
 // title has its own row (`gap`); the others go together in `gaps`, where `reached` is the planned time
 // of the ones that were.
 
+import { formatClock, formatDuration } from "../core/time.js";
+
 const toSeconds = (ms) => Math.round(ms / 1000);
 
 export function buildReport({ sequence, run }) {
@@ -38,4 +40,24 @@ export function reportTotals({ rows, gaps }) {
   const all = gaps ? [...rows, gaps] : rows;
   const sum = (value) => all.reduce((total, row) => total + (value(row) ?? 0), 0);
   return { planned: sum((row) => row.planned), used: sum((row) => row.used), difference: sum(difference) };
+}
+
+// What a report says, for the screen and the PDF: its day, its hours and its lines.
+// kind: part | gap (a transition without a title) | total
+export function describeReport(report, { t, locale }) {
+  const day = new Date(report.startedAt).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const line = (kind, title, row, change = difference(row)) => ({ kind, title, planned: row.planned, used: row.used, change });
+  const { rows, gaps } = report;
+  const totals = reportTotals(report);
+  return {
+    name: report.name || t("untitled"),
+    day: day.charAt(0).toUpperCase() + day.slice(1),
+    hours: `${formatClock(report.startedAt)} – ${formatClock(report.endedAt)}`,
+    lines: [
+      ...rows.map((row) => (row.gap && !row.title ? line("gap", t("transition"), row) : line("part", row.title || t("untitled"), row))),
+      ...(gaps ? [line("part", `${t("transitions")} (${gaps.count})`, gaps)] : []),
+      line("total", t("total"), totals, totals.difference),
+    ],
+    paused: report.pausedSec ? `${t("reportPaused")}: ${formatDuration(report.pausedSec)}` : "",
+  };
 }

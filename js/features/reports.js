@@ -1,8 +1,8 @@
 import { h, icon, iconButton } from "../core/dom.js";
 import { confirmDialog } from "../core/dialog.js";
 import { language, t } from "../core/i18n.js";
-import { scrollText } from "../core/scroll_text.js";
-import { buildReport } from "../data/report.js";
+import { formatDuration, formatSigned } from "../core/time.js";
+import { buildReport, describeReport } from "../data/report.js";
 import { ReportStore } from "../data/report_store.js";
 import { reportFileName, reportPdf } from "../export/report_pdf.js";
 import { menuSection } from "./menu.js";
@@ -29,7 +29,26 @@ async function download(report) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-// Saves a report of every sequence that ends, however it ends, and offers the PDF.
+// The same table as in the PDF
+function reportTable(report) {
+  const { day, hours, lines, paused } = describeReport(report, { t, locale: language });
+  const time = (text, className = "") => h("td", { class: className }, text);
+  return [
+    h("p", {}, day),
+    h("p", { class: "hint" }, hours),
+    h("table", { class: "report-table" },
+      h("thead", {}, h("tr", {}, ["reportPart", "reportPlanned", "reportUsed", "reportDifference"].map((key) => h("th", { scope: "col" }, t(key))))),
+      h("tbody", {}, lines.map(({ kind, title, planned, used, change }) =>
+        h("tr", { class: `is-${kind}` },
+          h("th", { scope: "row" }, title),
+          time(formatDuration(planned)),
+          time(used === null ? "—" : formatDuration(used)),
+          time(change === null ? "—" : formatSigned(change), change > 0 ? "is-over" : ""))))),
+    paused && h("p", { class: "hint" }, paused),
+  ];
+}
+
+// Saves a report of every sequence that ends, however it ends, and offers to see it.
 // The menu keeps the last ones, so closing the offer loses nothing.
 export function setupReports(app) {
   const { bus, storage, menuSections } = app;
@@ -41,16 +60,27 @@ export function setupReports(app) {
     const report = buildReport({ sequence, run });
     reports.save(report);
     if (replaced) return;
-    if (await confirmDialog(t("reportSaved"), t("download"), { title: t("reportReady"), cancelLabel: t("notNow") })) download(report);
+    if (await confirmDialog(t("reportSaved"), t("viewReport"), { title: t("reportReady"), cancelLabel: t("notNow") })) openReport(report);
   });
+
+  const openReport = (report) =>
+    app.panel.open({
+      title: report.name || t("untitled"),
+      className: "report-view",
+      body: reportTable(report),
+      footer: [
+        h("button", { class: "button", type: "button", onclick: openList }, t("reports")),
+        h("button", { class: "button button-primary", type: "button", onclick: () => download(report) }, t("downloadPdf")),
+      ],
+    });
 
   const row = (report) => {
     const name = report.name || t("untitled");
     const date = new Date(report.startedAt).toLocaleDateString(language, { day: "numeric", month: "short", year: "numeric" });
     const button = (iconName, label, onclick) => iconButton(iconName, label, onclick, { "aria-label": `${label}: ${name}, ${date}` });
     return h("li", { class: "preset-row report-row" },
-      scrollText("preset-name", name),
-      h("span", { class: "preset-time" }, date),
+      h("button", { class: "report-open", type: "button", title: t("viewReport"), onclick: () => openReport(report) },
+        icon("report"), h("span", {}, h("span", { class: "preset-name" }, name), h("span", { class: "preset-time" }, date))),
       button("load", t("downloadPdf"), () => download(report)),
       button("trash", t("delete"), async () => {
         if (await confirmDialog(t("confirmDelete", { name: `${name}, ${date}` }), t("delete"))) reports.remove(report.id);

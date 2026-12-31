@@ -1,5 +1,5 @@
-import { difference, reportTotals } from "../data/report.js";
-import { formatClock, formatDuration, formatSigned } from "../core/time.js";
+import { describeReport } from "../data/report.js";
+import { formatDuration, formatSigned } from "../core/time.js";
 import { PAGE, PdfWriter, wrapText } from "./pdf_writer.js";
 
 const LEFT = 54;
@@ -15,17 +15,16 @@ const LINE = 14;
 // The report as a PDF: sequence, date, and a table of title | length | time taken | over or under.
 // `t` and `locale` are given, so this file does not depend on the page.
 export function reportPdf(report, { t, locale }) {
-  const name = report.name || t("untitled");
+  const { name, day, hours, lines, paused } = describeReport(report, { t, locale });
   const pdf = new PdfWriter({ title: `${t("report")}: ${name}` });
-  const day = new Date(report.startedAt).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   let y = 72;
 
   for (const line of wrapText(name, 20, RIGHT - LEFT, true)) {
     pdf.text(line, LEFT, y, { size: 20, bold: true });
     y += 25;
   }
-  pdf.text(day.charAt(0).toUpperCase() + day.slice(1), LEFT, y, { size: 12 });
-  pdf.text(`${formatClock(report.startedAt)} – ${formatClock(report.endedAt)}`, LEFT, y + 17, { size: 12, gray: 0.4 });
+  pdf.text(day, LEFT, y, { size: 12 });
+  pdf.text(hours, LEFT, y + 17, { size: 12, gray: 0.4 });
   y += 38;
 
   const heading = () => {
@@ -36,15 +35,17 @@ export function reportPdf(report, { t, locale }) {
     pdf.text(t("reportDifference"), DIFFERENCE, y + 16, { size: 10, bold: true, right: true });
     y += 24;
   };
-  const row = (title, planned, used, change, { bold = false, indent = 0, gray = 0 } = {}) => {
-    const lines = wrapText(title, SIZE, TITLES - indent, bold);
-    const height = lines.length * LINE + 10;
+  const row = ({ kind, title, planned, used, change }) => {
+    const bold = kind === "total";
+    const [indent, gray] = kind === "gap" ? [12, 0.35] : [0, 0];
+    const wrapped = wrapText(title, SIZE, TITLES - indent, bold);
+    const height = wrapped.length * LINE + 10;
     if (y + height > BOTTOM) {
       pdf.addPage();
       y = 54;
       heading();
     }
-    lines.forEach((line, i) => pdf.text(line, LEFT + 8 + indent, y + 16 + i * LINE, { size: SIZE, bold, gray }));
+    wrapped.forEach((line, i) => pdf.text(line, LEFT + 8 + indent, y + 16 + i * LINE, { size: SIZE, bold, gray }));
     pdf.text(formatDuration(planned), PLANNED, y + 16, { size: SIZE, bold, gray, right: true });
     pdf.text(used === null ? "—" : formatDuration(used), USED, y + 16, { size: SIZE, bold, gray, right: true });
     pdf.text(change === null ? "—" : formatSigned(change), DIFFERENCE, y + 16, { size: SIZE, bold, gray, right: true });
@@ -53,14 +54,8 @@ export function reportPdf(report, { t, locale }) {
   };
 
   heading();
-  for (const part of report.rows) {
-    if (part.gap && !part.title) row(t("transition"), part.planned, part.used, difference(part), { indent: 12, gray: 0.35 });
-    else row(part.title || t("untitled"), part.planned, part.used, difference(part));
-  }
-  if (report.gaps) row(`${t("transitions")} (${report.gaps.count})`, report.gaps.planned, report.gaps.used, difference(report.gaps));
-  const totals = reportTotals(report);
-  row(t("total"), totals.planned, totals.used, totals.difference, { bold: true });
-  if (report.pausedSec) pdf.text(`${t("reportPaused")}: ${formatDuration(report.pausedSec)}`, LEFT + 8, y + 18, { size: 10, gray: 0.4 });
+  lines.forEach(row);
+  if (paused) pdf.text(paused, LEFT + 8, y + 18, { size: 10, gray: 0.4 });
 
   return pdf.build();
 }

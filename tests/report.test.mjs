@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { EventBus } from "../js/core/event_bus.js";
 import { TimerEngine } from "../js/engine/timer_engine.js";
-import { buildReport, difference, reportTotals } from "../js/data/report.js";
+import { buildReport, difference, reportTotals, describeReport } from "../js/data/report.js";
 import { ReportStore } from "../js/data/report_store.js";
 import { PdfWriter, textWidth, wrapText } from "../js/export/pdf_writer.js";
 import { reportFileName, reportPdf } from "../js/export/report_pdf.js";
@@ -193,4 +193,13 @@ test("characters without a place in the PDF do not break it", () => {
 test("the file name has the title and the date", () => {
   assert.equal(reportFileName(sample([]), { t }), "2-8 de noviembre - 2026-11-05.pdf");
   assert.equal(reportFileName({ ...sample([]), name: 'a/b: "c"?' }, { t }), "a b c - 2026-11-05.pdf");
+});
+
+test("the screen and the PDF get the same lines, with the total last", () => {
+  const report = { name: "", startedAt: Date.UTC(2026, 10, 5, 20), endedAt: Date.UTC(2026, 10, 5, 21), pausedSec: 0, gaps: null,
+    rows: [{ title: "A", planned: 60, used: 75 }, { title: "", planned: 60, used: 40, gap: true }, { title: "Song", planned: 280, used: null, gap: true }] };
+  const { name, lines, paused } = describeReport(report, { t: (key) => key, locale: "en" });
+  assert.deepEqual([name, paused], ["untitled", ""]);
+  assert.deepEqual(lines.map((line) => [line.kind, line.title, line.used, line.change]),
+    [["part", "A", 75, 15], ["gap", "transition", 40, -20], ["part", "Song", null, null], ["total", "total", 115, -5]]);
 });
