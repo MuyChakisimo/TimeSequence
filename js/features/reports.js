@@ -1,8 +1,7 @@
 import { h, icon, iconButton } from "../core/dom.js";
 import { confirmDialog } from "../core/dialog.js";
 import { language, t } from "../core/i18n.js";
-import { formatDuration, formatSigned } from "../core/time.js";
-import { buildReport, describeReport } from "../data/report.js";
+import { buildReport, describeReport, reportTimes } from "../data/report.js";
 import { ReportStore } from "../data/report_store.js";
 import { reportFileName, reportPdf } from "../export/report_pdf.js";
 import { menuSection } from "./menu.js";
@@ -38,12 +37,14 @@ function reportTable(report) {
     h("p", { class: "hint" }, hours),
     h("table", { class: "report-table" },
       h("thead", {}, h("tr", {}, ["reportPart", "reportPlanned", "reportUsed", "reportDifference"].map((key) => h("th", { scope: "col" }, t(key))))),
-      h("tbody", {}, lines.map(({ kind, title, planned, used, change }) =>
-        h("tr", { class: `is-${kind}` },
-          h("th", { scope: "row" }, title),
-          time(formatDuration(planned)),
-          time(used === null ? "—" : formatDuration(used)),
-          time(change === null ? "—" : formatSigned(change), change > 0 ? "is-over" : change < 0 ? "is-under" : ""))))),
+      h("tbody", {}, lines.map((line) => {
+        const [planned, used, change] = reportTimes(line);
+        return h("tr", { class: `is-${line.kind}` },
+          h("th", { scope: "row" }, line.title),
+          time(planned),
+          time(used),
+          time(change, line.change > 0 ? "is-over" : line.change < 0 ? "is-under" : ""));
+      }))),
     paused && h("p", { class: "hint" }, paused),
   ];
 }

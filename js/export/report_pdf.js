@@ -1,5 +1,4 @@
-import { describeReport } from "../data/report.js";
-import { formatDuration, formatSigned } from "../core/time.js";
+import { describeReport, reportTimes } from "../data/report.js";
 import { PAGE, PdfWriter, wrapText } from "./pdf_writer.js";
 
 const LEFT = 54;
@@ -37,7 +36,9 @@ export function reportPdf(report, { t, locale }) {
     pdf.text(t("reportDifference"), DIFFERENCE, y + 16, { size: 10, bold: true, right: true });
     y += 24;
   };
-  const row = ({ kind, title, planned, used, change }) => {
+  const row = (line) => {
+    const { kind, title, change } = line;
+    const [planned, used, over] = reportTimes(line);
     const bold = kind === "total";
     const [indent, gray] = kind === "gap" ? [12, 0.35] : [0, 0];
     const wrapped = wrapText(title, SIZE, TITLES - indent, bold);
@@ -47,10 +48,10 @@ export function reportPdf(report, { t, locale }) {
       y = 54;
       heading();
     }
-    wrapped.forEach((line, i) => pdf.text(line, LEFT + 8 + indent, y + 16 + i * LINE, { size: SIZE, bold, gray }));
-    pdf.text(formatDuration(planned), PLANNED, y + 16, { size: SIZE, bold, gray, right: true });
-    pdf.text(used === null ? "—" : formatDuration(used), USED, y + 16, { size: SIZE, bold, gray, right: true });
-    pdf.text(change === null ? "—" : formatSigned(change), DIFFERENCE, y + 16, { size: SIZE, bold, gray, right: true, color: change > 0 ? OVER : change < 0 ? UNDER : null });
+    wrapped.forEach((words, i) => pdf.text(words, LEFT + 8 + indent, y + 16 + i * LINE, { size: SIZE, bold, gray }));
+    pdf.text(planned, PLANNED, y + 16, { size: SIZE, bold, gray, right: true });
+    pdf.text(used, USED, y + 16, { size: SIZE, bold, gray, right: true });
+    pdf.text(over, DIFFERENCE, y + 16, { size: SIZE, bold, gray, right: true, color: change > 0 ? OVER : change < 0 ? UNDER : null });
     y += height;
     pdf.box(LEFT, y, RIGHT - LEFT, 0.5, 0.8);
   };

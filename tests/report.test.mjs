@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { EventBus } from "../js/core/event_bus.js";
 import { TimerEngine } from "../js/engine/timer_engine.js";
-import { buildReport, difference, reportTotals, describeReport } from "../js/data/report.js";
+import { buildReport, difference, reportTotals, describeReport, reportTimes } from "../js/data/report.js";
 import { ReportStore } from "../js/data/report_store.js";
 import { PdfWriter, textWidth, wrapText } from "../js/export/pdf_writer.js";
 import { reportFileName, reportPdf } from "../js/export/report_pdf.js";
@@ -166,9 +166,27 @@ test("each transition that counts up has its own row, in its place, with the tim
   engine.toggle(); wait(100); engine.next(); wait(72); engine.next(); wait(200); engine.stop();
   const report = buildReport(ended[0]);
   assert.deepEqual(report.rows.map((row) => [row.title, row.used, Boolean(row.gap)]), [["A", 100, false], ["", 72, true], ["B", 200, false], ["S", null, false]]);
-  assert.deepEqual([report.gaps, reportTotals(report).used, reportTotals(report).difference], [null, 372, 22]);
+  assert.deepEqual([report.gaps, reportTotals(report).used, reportTotals(report).difference], [null, 372, 0]);
   const file = latin(reportPdf(report, { t, locale: "es" }));
-  for (const text of ["Transición", "1:12", "+0:22"]) assert.ok(file.includes(`(${text})`), text);
+  for (const text of ["Transición", "1:12"]) assert.ok(file.includes(`(${text})`), text);
+  assert.ok(!file.includes("(+0:22)"));
+});
+
+test("a transition is only compared with a time that was assigned to it", () => {
+  const { engine, wait, ended } = setup({ name: "Rutina", parts: [
+    { title: "A", seconds: 100 }, { transition: true, seconds: 30, auto: true },
+    { title: "B", seconds: 100 }, { transition: true, seconds: 40 },
+    { title: "C", seconds: 100 }, { title: "Canción", transition: true, seconds: 280, manual: true },
+    { title: "Agua", transition: true, seconds: 20 }, { title: "D", seconds: 100 },
+  ] });
+  engine.toggle(); wait(100); wait(10); engine.next(); wait(100); wait(25); engine.next(); wait(100); wait(200); engine.next();
+  wait(20); wait(50); engine.stop();
+  const lines = describeReport(buildReport(ended[0]), { t: (key) => key, locale: "en" }).lines;
+  assert.deepEqual(lines.map((line) => [line.title, ...reportTimes(line)]), [
+    ["A", "1:40", "1:40", "0:00"], ["B", "1:40", "1:40", "0:00"], ["transition", "0:40", "0:25", "–0:15"],
+    ["C", "1:40", "1:40", "0:00"], ["Canción", "", "3:20", ""], ["Agua", "0:20", "0:20", "0:00"], ["D", "1:40", "0:50", "–0:50"],
+    ["transitions (1)", "", "0:10", ""], ["total", "7:40", "10:05", "–1:05"],
+  ]);
 });
 
 test("a long program continues on another page", () => {
@@ -201,5 +219,5 @@ test("the screen and the PDF get the same lines, with the total last", () => {
   const { name, lines, paused } = describeReport(report, { t: (key) => key, locale: "en" });
   assert.deepEqual([name, paused], ["untitled", ""]);
   assert.deepEqual(lines.map((line) => [line.kind, line.title, line.used, line.change]),
-    [["part", "A", 75, 15], ["gap", "transition", 40, -20], ["part", "Song", null, null], ["total", "total", 115, -5]]);
+    [["part", "A", 75, 15], ["gap", "transition", 40, null], ["part", "Song", null, null], ["total", "total", 115, 15]]);
 });
