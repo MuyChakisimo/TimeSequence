@@ -77,11 +77,11 @@ export class PdfWriter {
     this.#pages.push([]);
   }
 
-  // `y` is the line the letters stand on. gray: 0 black, 1 white.
-  text(text, x, y, { size = 11, bold = false, right = false, gray = 0 } = {}) {
+  // `y` is the line the letters stand on. gray: 0 black, 1 white; or color: [red, green, blue], 0 to 1.
+  text(text, x, y, { size = 11, bold = false, right = false, gray = 0, color = null } = {}) {
     const left = right ? x - textWidth(text, size, bold && !/^[\d:]+$/.test(text)) : x;
     this.#pages.at(-1).push(
-      `BT ${paint(gray)} /${bold ? "F2" : "F1"} ${number(size)} Tf ${number(left)} ${number(PAGE.height - y)} Td (${encode(text)}) Tj ET`);
+      `BT ${color ? `${color.map(number).join(" ")} rg` : paint(gray)} /${bold ? "F2" : "F1"} ${number(size)} Tf ${number(left)} ${number(PAGE.height - y)} Td (${encode(text)}) Tj ET`);
   }
 
   box(x, y, width, height, gray = 0) {

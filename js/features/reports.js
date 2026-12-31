@@ -43,7 +43,7 @@ function reportTable(report) {
           h("th", { scope: "row" }, title),
           time(formatDuration(planned)),
           time(used === null ? "—" : formatDuration(used)),
-          time(change === null ? "—" : formatSigned(change), change > 0 ? "is-over" : ""))))),
+          time(change === null ? "—" : formatSigned(change), change > 0 ? "is-over" : change < 0 ? "is-under" : ""))))),
     paused && h("p", { class: "hint" }, paused),
   ];
 }

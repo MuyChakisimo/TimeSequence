@@ -77,7 +77,8 @@
 .report-table .is-gap { color: var(--muted); }
 .report-table .is-gap th { padding-left: 14px; }
 .report-table .is-total > * { border-bottom: 0; font-weight: 700; }
-.report-table .is-over { color: #ffc94d; }
+.report-table .is-over { color: #ff6252; }
+.report-table .is-under { color: #62d592; }
 @container (max-width: 460px) {
   .report-table { font-size: 0.875rem; }
   .report-table thead th { font-size: 0.6875rem; }
