@@ -189,6 +189,21 @@ test("a transition is only compared with a time that was assigned to it", () => 
   ]);
 });
 
+test("with a max time, that is the assigned total", () => {
+  const totalLine = (limitSec, lastPart) => {
+    const { engine, wait, ended } = setup({ name: "Rutina", limitSec, parts: [
+      { title: "A", seconds: 100, manual: true }, { title: "Canción", transition: true, seconds: 280, manual: true }, { title: "B", seconds: 100, manual: true },
+    ] });
+    engine.toggle(); wait(100); engine.next(); wait(200); engine.next(); wait(lastPart); engine.stop();
+    const report = buildReport(ended[0]);
+    assert.ok(!limitSec || latin(reportPdf(report, { t, locale: "es" })).includes("(10:00)"));
+    return reportTimes(describeReport(report, { t: (key) => key, locale: "en" }).lines.at(-1));
+  };
+  assert.deepEqual(totalLine(600, 100), ["10:00", "6:40", "–3:20"]);
+  assert.deepEqual(totalLine(600, 330), ["10:00", "10:30", "+0:30"]);
+  assert.deepEqual(totalLine(0, 100), ["3:20", "6:40", "0:00"]);
+});
+
 test("a long program continues on another page", () => {
   const file = latin(reportPdf(sample(Array.from({ length: 60 }, (_, i) => ({ title: `Parte ${i + 1}`, planned: 60, used: 61 }))), { t, locale: "es" }));
   assert.match(file, /\/Count [23] /);
