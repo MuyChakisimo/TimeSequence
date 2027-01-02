@@ -29,17 +29,6 @@ export function setupClock({ bus }) {
     const begins = status === "idle" && planned ? Math.max(planned, time) : time;
     const end = begins + totalLeftMs;
     setText(ends.value, formatClock(end));
-
-    let note = "";
-    let tone = "";
-    if (planned && Math.abs(time - planned) < HALF_DAY_MS) {
-      const target = planned + (sequence.limitSec || plan.total) * 1000;
-      const minutes = Math.round((end - target) / 60_000);
-      note = minutes > 0 ? t("late", { min: minutes }) : minutes < 0 ? t("early", { min: -minutes }) : t("onTime");
-      tone = minutes > 0 ? "late" : "good";
-    }
-    setText(ends.note, note);
-    if (ends.note.dataset.tone !== tone) ends.note.dataset.tone = tone;
   };
 
   bus.on("change", render);
