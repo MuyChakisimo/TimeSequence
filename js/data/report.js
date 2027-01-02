@@ -1,12 +1,13 @@
 // What a meeting looked like: how long each part was meant to be and how long it
 // took. Made from the run that the timer engine kept (see `used` there).
 //
-// { id, name, startedAt, endedAt, pausedSec, rows: [{ title, planned, used, gap, assigned }], gaps }
+// { id, name, limitSec, startedAt, endedAt, pausedSec, rows: [{ title, planned, used, gap, assigned }], gaps }
 // `used` is null for a part that was never reached. A transition that counts up or has a
 // title has its own row (`gap`); the others go together in `gaps`, where `reached` is the planned time
 // of the ones that were.
 // Only a transition with a time of its own (`assigned`: it is locked and does not count up)
 // is compared with it. For the others, the report just says how long they took.
+// `limitSec` is the max time of the sequence (0 if it has none; missing in older reports).
 
 import { formatClock, formatDuration, formatSigned } from "../core/time.js";
 
@@ -32,6 +33,7 @@ export function buildReport({ sequence, run }) {
   return {
     id: String(run.startedAt),
     name: sequence.name,
+    limitSec: sequence.limitSec,
     startedAt: run.startedAt,
     endedAt: run.endedAt - (run.used.extra ?? 0), // the time saved is not part of the meeting
     pausedSec: Math.max(0, toSeconds(run.endedAt - run.startedAt - counted)),
@@ -56,10 +58,13 @@ export function difference(row) {
   return row.used === null || planned === null ? null : row.used - (row.reached ?? planned);
 }
 
-export function reportTotals({ rows, gaps }) {
+// The whole sequence is compared with its max time or, without one, with what was assigned.
+export function reportTotals({ rows, gaps, limitSec }) {
   const all = gaps ? [...rows, gaps] : rows;
   const sum = (value) => all.reduce((total, row) => total + (value(row) ?? 0), 0);
-  return { planned: sum(assignedTime), used: sum((row) => row.used), difference: sum(difference) };
+  const used = sum((row) => row.used);
+  if (limitSec) return { planned: limitSec, used, difference: used - limitSec };
+  return { planned: sum(assignedTime), used, difference: sum(difference) };
 }
 
 // The three times of a line as text: "—" for what was never reached, and nothing at all
